@@ -122,6 +122,18 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(234,88,12,.35);bo
   .side-foot button{flex:1}
   .controls{grid-template-columns:1fr 1fr}
 }
+
+.row + .subs-box{margin:-4px 0 10px;padding:10px 12px;background:#fff;border:1px dashed var(--line);border-radius:14px}
+.subs-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}
+.subs-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.subchip{display:inline-flex;align-items:center;gap:6px;background:#FFF7ED;border:1px solid var(--line);border-radius:12px;padding:6px 8px;font-size:12px}
+.subchip b{font-weight:700;color:var(--text)}
+.subchip i{font-style:normal;color:var(--muted);font-size:10.5px}
+.subchip button{border:0;background:transparent;font-size:12px;cursor:pointer;color:var(--green);padding:0 2px}
+.subchip button.del{color:var(--danger)}
+.subs-empty{font-size:11.5px;color:var(--muted)}
+button.mini{padding:5px 10px;font-size:11.5px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;border:0;font-weight:700}
 </style>
 </head>
 <body>
@@ -429,7 +441,60 @@ function renderCats(){
     acts.appendChild(iconBtn("🗑",function(){deleteCat(c.id);},false));
     row.appendChild(info);row.appendChild(acts);
     host.appendChild(row);
+    host.appendChild(subsBox(c));
   });
+}
+
+function subsOf(c){ if(!c.subs){c.subs=[];} return c.subs; }
+function subUsed(catId,subId){
+  return state.catalog.products.filter(function(p){return p.category===catId&&p.sub===subId;}).length;
+}
+function newSubId(c,name){
+  var base=String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"sub";
+  var taken=subsOf(c).map(function(x){return x.id;});var id=base,i=2;
+  while(taken.indexOf(id)>-1){id=base+"-"+i;i++;}
+  return id;
+}
+function subsBox(c){
+  var box=document.createElement("div");box.className="subs-box";
+  var head=document.createElement("div");head.className="subs-head";
+  var t=document.createElement("span");t.textContent="الأقسام الفرعية";
+  var add=document.createElement("button");add.type="button";add.className="mini amber";add.textContent="+ قسم فرعي";
+  add.addEventListener("click",function(){
+    var name=prompt("اسم القسم الفرعي (مثال: iPhone):");
+    if(!name)return;
+    subsOf(c).push({id:newSubId(c,name),name:name.trim(),order:subsOf(c).length+1});
+    state.dirty=true;renderAll();toast("اتضاف — اضغط «حفظ ونشر»");
+  });
+  head.appendChild(t);head.appendChild(add);box.appendChild(head);
+  var wrap=document.createElement("div");wrap.className="subs-wrap";
+  var subs=subsOf(c);
+  subs.forEach(function(sb){
+    var chip=document.createElement("span");chip.className="subchip";
+    var nm=document.createElement("b");nm.textContent=sb.name;
+    var cnt=document.createElement("i");cnt.textContent=subUsed(c.id,sb.id)+" منتج";
+    var ren=document.createElement("button");ren.type="button";ren.textContent="✎";ren.title="تعديل";
+    ren.addEventListener("click",function(){
+      var nn=prompt("اسم القسم الفرعي:",sb.name); if(!nn)return;
+      sb.name=nn.trim(); state.dirty=true; renderAll(); toast("اتعدّل — اضغط «حفظ ونشر»");
+    });
+    var del=document.createElement("button");del.type="button";del.className="del";del.textContent="✕";del.title="حذف";
+    del.addEventListener("click",function(){
+      var used=subUsed(c.id,sb.id);
+      if(used>0){toast("فيه "+used+" منتج في القسم ده — انقلهم الأول","bad");return;}
+      if(!confirm("حذف «"+sb.name+"»؟"))return;
+      c.subs=subsOf(c).filter(function(x){return x.id!==sb.id;});
+      state.dirty=true;renderAll();toast("اتحذف — اضغط «حفظ ونشر»");
+    });
+    chip.appendChild(nm);chip.appendChild(cnt);chip.appendChild(ren);chip.appendChild(del);
+    wrap.appendChild(chip);
+  });
+  if(!subs.length){
+    var e=document.createElement("span");e.className="subs-empty";e.textContent="مفيش أقسام فرعية — اضغط «+ قسم فرعي»";
+    wrap.appendChild(e);
+  }
+  box.appendChild(wrap);
+  return box;
 }
 function moveCat(id,dir){
   var list=sortedCats(),i;
