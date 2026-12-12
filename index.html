@@ -295,6 +295,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
 
 var LS_TOKEN="salfi_gh_token", LS_REPO="salfi_gh_repo";
 var state={token:"",repo:"ayman5346755-debug/salfi",branch:"main",catalog:null,baseIds:null,loaded:false,editingId:null,imgDataUrl:null,dirty:false};
+try{window.state=state;window.renderAll=renderAll;window.renderProducts=renderProducts;window.renderCats=renderCats;window.sortedProducts=sortedProducts;window.sortedCats=sortedCats;window.toast=toast;window.renderPreview=renderPreview;}catch(e){}
 
 function $(id){return document.getElementById(id);}
 function toast(msg,bad){
