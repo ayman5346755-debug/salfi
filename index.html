@@ -90,7 +90,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <main>
   <section class="card" id="loginView">
     <h2>دخول</h2>
-    <p class="hint">الصق توكن GitHub المحدود (صلاحية <b>Contents: Read and write</b> على مستودع سلفي فقط). التوكن يتخزن في متصفح جهازك وحده، ومش بيتبعت لأي مكان غير GitHub.</p>
+    <p class="hint">الصق توكن GitHub (classic بـ<b>public_repo</b>، أو fine-grained بـ<b>Contents: Read and write</b> على مستودع سلفي فقط). التوكن يتخزن في متصفح جهازك وحده، ومش بيتبعت لأي مكان غير GitHub.</p>
     <label for="tokenInput">التوكن</label>
     <input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_... أو ghp_...">
     <label for="repoInput">المستودع</label>
@@ -104,6 +104,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   <section id="appView" hidden>
     <div class="toolbar">
       <div class="status" id="statusChip">جاهز</div>
+      <button class="plain" id="reloadBtn" style="width:auto" title="إعادة تحميل الكتالوج">تحديث</button>
       <button class="primary" id="saveBtn" style="width:auto">حفظ ونشر</button>
     </div>
     <nav class="tabs">
@@ -196,10 +197,18 @@ function hdr(){
 }
 function apiUrl(path){return "https://api.github.com/repos/"+state.repo+"/contents/"+path;}
 
+function errFor(status,path){
+  if(status===401)return "التوكن غلط أو منتهي — اعمل توكن جديد والصقه تاني";
+  if(status===403)return "التوكن مش عنده صلاحية كتابة على المستودع (لازم Contents: Read and write، وللتوكن الكلاسيكي public_repo)";
+  if(status===404)return "المستودع مش موجود أو التوكن مش شايفه";
+  if(status===409)return "الملف اتغيّر من مكان تاني — اضغط «تحديث» وأعد المحاولة";
+  if(status===422)return "GitHub رفض البيانات في "+path;
+  return "فشل "+path+" (كود "+status+")";
+}
 function getFile(path){
   return fetch(apiUrl(path)+"?ref="+state.branch,{headers:hdr(),cache:"no-store"}).then(function(r){
     if(r.status===404)return null;
-    if(!r.ok)throw new Error("قراءة "+path+" فشلت ("+r.status+")");
+    if(!r.ok)throw new Error(errFor(r.status,path));
     return r.json();
   });
 }
@@ -209,7 +218,7 @@ function putFile(path,b64,message){
     if(cur&&cur.sha)body.sha=cur.sha;
     return fetch(apiUrl(path),{method:"PUT",headers:hdr(),body:JSON.stringify(body)});
   }).then(function(r){
-    if(!r.ok)return r.text().then(function(t){throw new Error("حفظ "+path+" فشل ("+r.status+") "+t.slice(0,140));});
+    if(!r.ok)return r.text().then(function(t){var e=new Error(errFor(r.status,path));e.status=r.status;throw e;});
     return r.json();
   });
 }
@@ -466,7 +475,7 @@ function saveAll(){
   }).then(function(){
     state.dirty=false;
     status("محفوظ — إصدار "+cat.version);
-    toast("تم النشر ✓ التطبيق هيتحدّث لوحده");
+    toast("تم النشر ✓ الإصدار "+cat.version+" — التطبيق هيعرض التغيير أول ما يفتح");
     renderAll();
   }).catch(function(e){
     status("فشل الحفظ");
@@ -479,13 +488,15 @@ function login(){
   var repo=$("repoInput").value.trim();
   $("loginErr").textContent="";
   if(!token){$("loginErr").textContent="الصق التوكن الأول";return;}
+  if(!/^ghp_[A-Za-z0-9]{20,}$/.test(token)&&!/^github_pat_[A-Za-z0-9_]{20,}$/.test(token)){
+    $("loginErr").textContent="صيغة التوكن غلط — لازم يبدأ بـghp_ (classic) أو github_pat_ (fine-grained)";
+    return;
+  }
   if(!/^[^\/]+\/[^\/]+$/.test(repo)){$("loginErr").textContent="اسم المستودع لازم يكون owner/repo";return;}
   state.token=token;state.repo=repo;
   $("loginBtn").disabled=true;
   fetch("https://api.github.com/repos/"+repo,{headers:hdr()}).then(function(r){
-    if(r.status===401)throw new Error("التوكن مرفوض (401)");
-    if(r.status===404)throw new Error("المستودع مش موجود أو التوكن مش شايفه (404)");
-    if(!r.ok)throw new Error("فشل التحقق ("+r.status+")");
+    if(!r.ok)throw new Error(errFor(r.status,"التحقق من المستودع"));
     return r.json();
   }).then(function(j){
     state.branch=j.default_branch||"main";
@@ -527,6 +538,10 @@ document.addEventListener("DOMContentLoaded",function(){
   $("deleteProductBtn").addEventListener("click",deleteProduct);
   $("addCatBtn").addEventListener("click",addCat);
   $("saveBtn").addEventListener("click",saveAll);
+  $("reloadBtn").addEventListener("click",function(){
+    if(state.dirty&&!confirm("في تغييرات مش منشورة — تحميل الكتالوج من جديد هيمسحها؟"))return;
+    state.dirty=false;loadCatalog();
+  });
   $("pickImgBtn").addEventListener("click",function(){$("imgInput").click();});
   $("imgInput").addEventListener("change",function(e){
     var f=e.target.files&&e.target.files[0];
