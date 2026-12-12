@@ -1,0 +1,39 @@
+{
+ "version": 3,
+ "shop": {
+  "name": "سلفي",
+  "city": "درنة، ليبيا",
+  "currency": "د.ل",
+  "whatsapp": "218925346755",
+  "tagline": "هواتف، اكسسوارات، وشحن ألعاب"
+ },
+ "categories": [
+  {
+   "id": "phones",
+   "name": "هواتف",
+   "order": 1
+  },
+  {
+   "id": "accessories",
+   "name": "اكسسوارات",
+   "order": 2
+  },
+  {
+   "id": "topup",
+   "name": "شحن ألعاب",
+   "order": 3
+  }
+ ],
+ "products": [
+  {
+   "id": "pmxkl7plz",
+   "category": "accessories",
+   "name": "باور بانك انكر",
+   "price": 1280,
+   "image": "https://ayman5346755-debug.github.io/salfi/images/pmxkl7plz.jpg",
+   "desc": "",
+   "stock": true,
+   "order": 1
+  }
+ ]
+}
