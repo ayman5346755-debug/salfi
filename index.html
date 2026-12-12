@@ -53,7 +53,12 @@ button:disabled{opacity:.5}
 .sheet .panel{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 24px}
 .sheet .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .sheet .head h3{font-size:16px;margin:0}
-.previewimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#F1F1EF;border:1px solid var(--line);display:block}
+.imgbox{position:relative;height:190px;border:1px dashed var(--line);border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden;margin-bottom:10px}
+.imgbox img{width:100%;height:100%;object-fit:contain;display:none}
+.imgbox.has img{display:block}
+.imgbox.has #imgEmpty{display:none}
+#imgEmpty{font-size:12px;color:var(--muted)}
+.fileinput{display:none}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .pcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .pcard img{width:100%;aspect-ratio:1;object-fit:cover;background:#F1F1EF;display:block}
@@ -132,9 +137,14 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
       <h3 id="editorTitle">منتج</h3>
       <button class="plain small" id="closeEditor">إغلاق</button>
     </div>
-    <img class="previewimg" id="imgPreview" alt="">
-    <label for="imgInput">صورة المنتج (تتصغّر تلقائيًا قبل الرفع)</label>
-    <input id="imgInput" type="file" accept="image/*">
+    <label>صورة المنتج</label>
+    <div class="imgbox" id="imgBox">
+      <img id="imgPreview" alt="">
+      <span id="imgEmpty">مفيش صورة لسه</span>
+    </div>
+    <input id="imgInput" class="fileinput" type="file" accept="image/*">
+    <button class="amber" id="pickImgBtn" type="button" style="width:100%">اختيار صورة من الجهاز</button>
+    <p class="small-note">الصورة بتتصغّر تلقائيًا لأقصى ١٢٠٠ بكسل قبل الرفع.</p>
     <label for="pName">اسم المنتج</label>
     <input id="pName" placeholder="مثال: آيفون 15 برو ماكس 256 جيجا">
     <label for="pPrice">السعر (دينار ليبي)</label>
@@ -218,7 +228,7 @@ function loadCatalog(){
     else{state.catalog=JSON.parse(b64ToUtf8(f.content));}
     if(!state.catalog.products)state.catalog.products=[];
     if(!state.catalog.categories)state.catalog.categories=[];
-    status("متصل — "+(state.catalog.products.length)+" منتج");
+    status("متصل — "+state.catalog.products.length+" منتج · إصدار "+(state.catalog.version||0));
     renderAll();
   }).catch(function(e){
     status("مشكلة في التحميل");
@@ -366,8 +376,8 @@ function openEditor(id){
     var o=document.createElement("option");o.value=c.id;o.textContent=c.name;sel.appendChild(o);
   });
   if(p&&p.category)sel.value=p.category;
-  var prev=$("imgPreview");
-  if(p&&p.image){prev.src=p.image;prev.style.visibility="visible";}else{prev.removeAttribute("src");prev.style.visibility="hidden";}
+  var box=$("imgBox"),prev=$("imgPreview");
+  if(p&&p.image){prev.src=p.image;box.className="imgbox has";}else{prev.removeAttribute("src");box.className="imgbox";}
   $("deleteProductBtn").style.display=p?"block":"none";
   $("imgInput").value="";
   $("editor").hidden=false;
@@ -517,12 +527,13 @@ document.addEventListener("DOMContentLoaded",function(){
   $("deleteProductBtn").addEventListener("click",deleteProduct);
   $("addCatBtn").addEventListener("click",addCat);
   $("saveBtn").addEventListener("click",saveAll);
+  $("pickImgBtn").addEventListener("click",function(){$("imgInput").click();});
   $("imgInput").addEventListener("change",function(e){
     var f=e.target.files&&e.target.files[0];
     if(!f)return;
     compress(f).then(function(dataUrl){
       state.imgDataUrl=dataUrl;
-      var prev=$("imgPreview");prev.src=dataUrl;prev.style.visibility="visible";
+      var prev=$("imgPreview");prev.src=dataUrl;$("imgBox").className="imgbox has";
       toast("الصورة اتجهزت ("+Math.round(dataUrl.length/1024)+" ك.ب)");
     }).catch(function(err){toast(err.message,true);});
   });
