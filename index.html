@@ -104,6 +104,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   <section id="appView" hidden>
     <div class="toolbar">
       <div class="status" id="statusChip">جاهز</div>
+      <button class="plain" id="backBtn" style="width:auto" title="رجوع">↩ رجوع</button>
       <button class="plain" id="reloadBtn" style="width:auto" title="إعادة تحميل الكتالوج">تحديث</button>
       <button class="primary" id="saveBtn" style="width:auto">حفظ ونشر</button>
     </div>
@@ -231,7 +232,7 @@ function putFile(path,b64,message){
 
 var DEFAULT_CATALOG={
   version:2,
-  shop:{name:"سلفي",city:"درنة، ليبيا",currency:"د.ل",whatsapp:"218925346755",phone:"0925346755",tagline:"هواتف، اكسسوارات، شحن ألعاب وكروت الشحن"},
+  shop:{name:"سلفي",city:"القبة، ليبيا",currency:"د.ل",whatsapp:"218944138868",phone:"0944138868",tagline:"هواتف، اكسسوارات، شحن ألعاب وكروت الشحن"},
   categories:[{id:"phones",name:"هواتف",order:1},{id:"accessories",name:"اكسسوارات",order:2},{id:"topup",name:"شحن ألعاب",order:3},{id:"credit",name:"كروت الشحن",order:4}],
   products:[]
 };
@@ -628,6 +629,46 @@ document.addEventListener("DOMContentLoaded",function(){
     login();
   }
 });
+})();
+</script>
+
+<script>
+(function(){
+  function curTab(){
+    var b=document.querySelector('.tabs button.active');
+    return b?b.getAttribute('data-tab'):'products';
+  }
+  var _switchTab = (typeof switchTab==='function')?switchTab:null;
+  if(_switchTab){
+    window.switchTab = function(n){
+      _switchTab(n);
+      try{ if(location.hash!=='#'+n) history.pushState({tab:n},'','#'+n); }catch(e){}
+    };
+  }
+  var _openEditor = (typeof openEditor==='function')?openEditor:null;
+  if(_openEditor){
+    window.openEditor = function(id){
+      _openEditor(id);
+      try{ history.pushState({editor:1},'','#editor'); }catch(e){}
+    };
+  }
+  window.addEventListener('popstate', function(){
+    var ed=document.getElementById('editor');
+    if(ed && !ed.hidden){ if(typeof closeEditor==='function') closeEditor(); return; }
+    var h=(location.hash||'#products').slice(1);
+    if(['products','categories','preview'].indexOf(h)>=0 && curTab()!==h && _switchTab){
+      _switchTab(h);
+    }
+  });
+  var btn=document.getElementById('backBtn');
+  if(btn){
+    btn.addEventListener('click', function(){
+      var ed=document.getElementById('editor');
+      if(ed && !ed.hidden){ history.back(); return; }
+      if(curTab()!=='products'){ history.back(); return; }
+      if(history.length>1){ history.back(); }
+    });
+  }
 })();
 </script>
 </body>
