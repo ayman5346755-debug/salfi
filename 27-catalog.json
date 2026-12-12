@@ -1,0 +1,28 @@
+{
+  "shop": {
+    "name": "سلفي",
+    "city": "درنة، ليبيا",
+    "currency": "د.ل",
+    "whatsapp": "218925346755",
+    "tagline": "هواتف، اكسسوارات، وشحن ألعاب"
+  },
+  "categories": [
+    { "id": "phones", "name": "هواتف", "order": 1 },
+    { "id": "accessories", "name": "اكسسوارات", "order": 2 },
+    { "id": "topup", "name": "شحن ألعاب", "order": 3 }
+  ],
+  "products": [
+    { "id": "p1", "category": "phones", "name": "آيفون 15 برو ماكس 256 جيجا", "price": 8900, "image": "https://ayman5346755-debug.github.io/salfi/p1.jpg", "desc": "تيتانيوم، شاشة 6.7 بوصة، كاميرا ثلاثية 48 ميجابكسل، جديد بالكرتونة وضمان المحل أسبوع.", "stock": true, "order": 1 },
+    { "id": "p2", "category": "phones", "name": "سامسونج جالاكسي A15 128 جيجا", "price": 1150, "image": "https://ayman5346755-debug.github.io/salfi/p2.jpg", "desc": "شاشة 6.5 بوصة، بطارية 5000 مللي أمبير، ذاكرة 4 جيجا رام، جديد ومضمون.", "stock": true, "order": 2 },
+    { "id": "p3", "category": "phones", "name": "ريدمي نوت 13 128 جيجا", "price": 950, "image": "https://ayman5346755-debug.github.io/salfi/p3.jpg", "desc": "شاشة AMOLED، كاميرا 108 ميجابكسل، شحن سريع 33 واط، جديد بالكرتونة.", "stock": true, "order": 3 },
+    { "id": "p4", "category": "phones", "name": "تكنو سبارك 20C 64 جيجا", "price": 620, "image": "https://ayman5346755-debug.github.io/salfi/p4.jpg", "desc": "بطارية 5000 مللي أمبير، شاشة كبيرة، مناسب للاستخدام اليومي، جديد.", "stock": true, "order": 4 },
+    { "id": "p5", "category": "accessories", "name": "شاحن جداري سريع 25 واط مع كابل", "price": 85, "image": "https://ayman5346755-debug.github.io/salfi/p5.jpg", "desc": "شاحن USB-C أصلي، شحن سريع، مع كابل تايب سي بطول متر.", "stock": true, "order": 5 },
+    { "id": "p6", "category": "accessories", "name": "باور بانك 20000 مللي أمبير", "price": 320, "image": "https://ayman5346755-debug.github.io/salfi/p6.jpg", "desc": "شاشة رقمية توضح النسبة، منفذين USB وشحن سريع، يشحن الهاتف ثلاث مرات.", "stock": true, "order": 6 },
+    { "id": "p7", "category": "accessories", "name": "سماعات بلوتوث لاسلكية", "price": 280, "image": "https://ayman5346755-debug.github.io/salfi/p7.jpg", "desc": "سماعات لاسلكية مع علبة شحن، صوت نقي وعزل للضوضاء، تعمل مع أندرويد وآيفون.", "stock": true, "order": 7 },
+    { "id": "p8", "category": "accessories", "name": "كفر سيليكون شفاف", "price": 45, "image": "https://ayman5346755-debug.github.io/salfi/p8.jpg", "desc": "حماية شفافة ضد الصدمات، متوفر لموديلات آيفون وسامسونج وريدمي.", "stock": true, "order": 8 },
+    { "id": "p9", "category": "accessories", "name": "زجاج حماية 9H", "price": 25, "image": "https://ayman5346755-debug.github.io/salfi/p9.jpg", "desc": "زجاج مقوى ضد الخدش والكسر، مع لصقة تركيب، لكل الموديلات.", "stock": true, "order": 9 },
+    { "id": "p10", "category": "topup", "name": "شحن ببجي 660 شدة", "price": 65, "image": "https://ayman5346755-debug.github.io/salfi/p10.jpg", "desc": "شحن مباشر بالآيدي، يوصل خلال دقائق، أرسل الآيدي بعد الطلب.", "stock": true, "order": 10 },
+    { "id": "p11", "category": "topup", "name": "شحن فري فاير 1060 جوهرة", "price": 70, "image": "https://ayman5346755-debug.github.io/salfi/p11.jpg", "desc": "شحن جواهر بالآيدي، يوصل خلال دقائق، أرسل الآيدي بعد الطلب.", "stock": true, "order": 11 },
+    { "id": "p12", "category": "topup", "name": "بطاقة جوجل بلاي 10 دولار", "price": 95, "image": "https://ayman5346755-debug.github.io/salfi/p12.jpg", "desc": "بطاقة أصلية بكود يُرسل على واتساب بعد التأكيد.", "stock": true, "order": 12 }
+  ]
+}
