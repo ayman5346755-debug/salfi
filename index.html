@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سلفي — لوحة التحكم</title>
+<style>
+:root{--green:#0B2B26;--green2:#12463D;--amber:#F2C14E;--bg:#F6F5F2;--card:#fff;--text:#12211F;--muted:#6B7B78;--danger:#B3261E;--ok:#1B7A4B;--line:#E3E1DA}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
+body{padding-bottom:90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:38px;height:38px;border-radius:11px;background:var(--amber);display:grid;place-items:center;font-size:20px}
+.brand h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
+.brand p{margin:1px 0 0;font-size:11px;color:var(--amber)}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 6px}
+h3{font-size:14px;margin:0 0 8px;color:var(--green)}
+.hint{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px;color:var(--green)}
+input,select,textarea{width:100%;font-family:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--text)}
+textarea{min-height:74px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
+button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
+button.primary{background:var(--green);color:#fff;width:100%}
+button.primary:active{background:var(--green2)}
+button.amber{background:var(--amber);color:var(--green)}
+button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);padding:8px 12px;font-size:13px}
+button.small{padding:8px 11px;font-size:13px;border-radius:10px}
+button.danger{background:#FDECEA;color:var(--danger)}
+button.plain{background:#EFEDE7;color:var(--green)}
+button:disabled{opacity:.5}
+.err{color:var(--danger);font-size:12.5px;margin:8px 0 0;min-height:16px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar .status{flex:1;font-size:12px;color:var(--muted)}
+.toolbar button{width:auto}
+.tabs{display:flex;gap:6px;background:#EDEBE4;padding:5px;border-radius:14px;margin-bottom:14px}
+.tabs button{flex:1;background:transparent;color:var(--green);padding:10px;font-size:13.5px}
+.tabs button.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.row{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:9px;background:#fff}
+.row img{width:56px;height:56px;object-fit:cover;border-radius:11px;background:#F1F1EF;flex:none}
+.row .info{flex:1;min-width:0}
+.row .info b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .info span{font-size:12px;color:var(--muted)}
+.row .acts{display:flex;gap:5px;flex:none}
+.iconbtn{width:34px;height:34px;padding:0;border-radius:10px;background:#EFEDE7;color:var(--green);font-size:15px;display:grid;place-items:center}
+.badge{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:20px;background:#FDECEA;color:var(--danger);margin-inline-start:6px}
+.badge.ok{background:#E8F6EE;color:var(--ok)}
+.sheet{position:fixed;inset:0;background:rgba(9,20,18,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .panel{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 24px}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sheet .head h3{font-size:16px;margin:0}
+.previewimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#F1F1EF;border:1px solid var(--line);display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pcard img{width:100%;aspect-ratio:1;object-fit:cover;background:#F1F1EF;display:block}
+.pcard .b{padding:9px}
+.pcard .b b{font-size:12.5px;display:block;line-height:1.45;height:2.9em;overflow:hidden}
+.pcard .b i{font-size:12.5px;color:#9A6B00;font-style:normal;font-weight:700}
+.chips{display:flex;gap:6px;overflow:auto;padding-bottom:6px;margin-bottom:10px}
+.chips span{flex:none;font-size:12px;padding:7px 12px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.chips span.on{background:var(--amber);border-color:var(--amber);color:var(--green);font-weight:700}
+#toast{position:fixed;inset-inline:16px;bottom:22px;z-index:60;background:var(--green);color:#fff;padding:13px 16px;border-radius:14px;font-size:13.5px;text-align:center;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}
+#toast.show{opacity:1;transform:none}
+#toast.bad{background:var(--danger)}
+.small-note{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark">س</div>
+    <div>
+      <h1>سلفي</h1>
+      <p>لوحة التحكم</p>
+    </div>
+  </div>
+  <button class="ghost" id="logoutBtn" hidden>خروج</button>
+</header>
+
+<main>
+  <section class="card" id="loginView">
+    <h2>دخول</h2>
+    <p class="hint">الصق توكن GitHub المحدود (صلاحية <b>Contents: Read and write</b> على مستودع سلفي فقط). التوكن يتخزن في متصفح جهازك وحده، ومش بيتبعت لأي مكان غير GitHub.</p>
+    <label for="tokenInput">التوكن</label>
+    <input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_... أو ghp_...">
+    <label for="repoInput">المستودع</label>
+    <input id="repoInput" value="ayman5346755-debug/salfi">
+    <div style="height:14px"></div>
+    <button class="primary" id="loginBtn">دخول</button>
+    <p class="err" id="loginErr"></p>
+    <p class="small-note">مش عارف تجيب التوكن؟ GitHub ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token، اختار المستودع <b>salfi</b> بس، وصلاحية <b>Contents: Read and write</b>.</p>
+  </section>
+
+  <section id="appView" hidden>
+    <div class="toolbar">
+      <div class="status" id="statusChip">جاهز</div>
+      <button class="primary" id="saveBtn" style="width:auto">حفظ ونشر</button>
+    </div>
+    <nav class="tabs">
+      <button data-tab="products" class="active">المنتجات</button>
+      <button data-tab="categories">الأقسام</button>
+      <button data-tab="preview">معاينة</button>
+    </nav>
+
+    <div id="productsTab">
+      <button class="amber" id="addProductBtn" style="width:100%;margin-bottom:12px">+ إضافة منتج</button>
+      <div id="productList"></div>
+    </div>
+
+    <div id="categoriesTab" hidden>
+      <button class="amber" id="addCatBtn" style="width:100%;margin-bottom:12px">+ إضافة قسم</button>
+      <div id="catList"></div>
+      <p class="small-note">ترتيب الأقسام هنا هو نفسه اللي بيظهر في التطبيق. حذف قسم فيه منتجات مش مسموح — انقل منتجاته الأول.</p>
+    </div>
+
+    <div id="previewTab" hidden>
+      <p class="hint">دي معاينة حية لشكل الكتالوج في التطبيق (قبل الحفظ).</p>
+      <div class="chips" id="previewChips"></div>
+      <div class="grid" id="previewGrid"></div>
+    </div>
+  </section>
+</main>
+
+<div class="sheet" id="editor" hidden>
+  <div class="panel">
+    <div class="head">
+      <h3 id="editorTitle">منتج</h3>
+      <button class="plain small" id="closeEditor">إغلاق</button>
+    </div>
+    <img class="previewimg" id="imgPreview" alt="">
+    <label for="imgInput">صورة المنتج (تتصغّر تلقائيًا قبل الرفع)</label>
+    <input id="imgInput" type="file" accept="image/*">
+    <label for="pName">اسم المنتج</label>
+    <input id="pName" placeholder="مثال: آيفون 15 برو ماكس 256 جيجا">
+    <label for="pPrice">السعر (دينار ليبي)</label>
+    <input id="pPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+    <label for="pCat">القسم</label>
+    <select id="pCat"></select>
+    <label for="pDesc">وصف قصير</label>
+    <textarea id="pDesc" placeholder="سطر أو سطرين عن المنتج"></textarea>
+    <label style="display:flex;align-items:center;gap:9px;margin-top:14px">
+      <input id="pStock" type="checkbox" checked style="width:20px;height:20px;flex:none">
+      <span>متوفر في المحل</span>
+    </label>
+    <div style="height:16px"></div>
+    <button class="primary" id="saveProductBtn">حفظ المنتج</button>
+    <div style="height:8px"></div>
+    <button class="danger" id="deleteProductBtn" style="width:100%">حذف المنتج</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+var LS_TOKEN="salfi_gh_token", LS_REPO="salfi_gh_repo";
+var state={token:"",repo:"ayman5346755-debug/salfi",branch:"main",catalog:null,editingId:null,imgDataUrl:null,dirty:false};
+
+function $(id){return document.getElementById(id);}
+function toast(msg,bad){
+  var t=$("toast");t.textContent=msg;t.className="show"+(bad?" bad":"");
+  clearTimeout(t._h);t._h=setTimeout(function(){t.className="";},2600);
+}
+function status(msg){$("statusChip").textContent=msg;}
+
+function utf8ToB64(str){
+  var bytes=new TextEncoder().encode(str),bin="",i;
+  for(i=0;i<bytes.length;i+=0x8000){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));}
+  return btoa(bin);
+}
+function b64ToUtf8(b64){
+  var clean=b64.replace(/\s/g,""),bin=atob(clean),bytes=new Uint8Array(bin.length),i;
+  for(i=0;i<bin.length;i++){bytes[i]=bin.charCodeAt(i);}
+  return new TextDecoder().decode(bytes);
+}
+function pagesBase(){return "https://"+state.repo.split("/")[0]+".github.io/"+state.repo.split("/")[1]+"/";}
+function hdr(){
+  return {"Authorization":"Bearer "+state.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"};
+}
+function apiUrl(path){return "https://api.github.com/repos/"+state.repo+"/contents/"+path;}
+
+function getFile(path){
+  return fetch(apiUrl(path)+"?ref="+state.branch,{headers:hdr(),cache:"no-store"}).then(function(r){
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error("قراءة "+path+" فشلت ("+r.status+")");
+    return r.json();
+  });
+}
+function putFile(path,b64,message){
+  return getFile(path).then(function(cur){
+    var body={message:message,content:b64,branch:state.branch};
+    if(cur&&cur.sha)body.sha=cur.sha;
+    return fetch(apiUrl(path),{method:"PUT",headers:hdr(),body:JSON.stringify(body)});
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(t){throw new Error("حفظ "+path+" فشل ("+r.status+") "+t.slice(0,140));});
+    return r.json();
+  });
+}
+
+var DEFAULT_CATALOG={
+  version:2,
+  shop:{name:"سلفي",city:"درنة، ليبيا",currency:"د.ل",whatsapp:"218925346755",tagline:"هواتف، اكسسوارات، وشحن ألعاب"},
+  categories:[{id:"phones",name:"هواتف",order:1},{id:"accessories",name:"اكسسوارات",order:2},{id:"topup",name:"شحن ألعاب",order:3}],
+  products:[]
+};
+
+function loadCatalog(){
+  status("جاري تحميل الكتالوج…");
+  return getFile("catalog.json").then(function(f){
+    if(!f||!f.content){state.catalog=JSON.parse(JSON.stringify(DEFAULT_CATALOG));toast("مفيش كتالوج على الريبو — بدأنا واحد جديد");}
+    else{state.catalog=JSON.parse(b64ToUtf8(f.content));}
+    if(!state.catalog.products)state.catalog.products=[];
+    if(!state.catalog.categories)state.catalog.categories=[];
+    status("متصل — "+(state.catalog.products.length)+" منتج");
+    renderAll();
+  }).catch(function(e){
+    status("مشكلة في التحميل");
+    toast(e.message,true);
+  });
+}
+
+function sortedProducts(){
+  return state.catalog.products.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+}
+function sortedCats(){
+  return state.catalog.categories.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+}
+function catName(id){
+  var c=state.catalog.categories.filter(function(x){return x.id===id;})[0];
+  return c?c.name:"بدون قسم";
+}
+function money(v){
+  var n=Number(v)||0;
+  return n.toLocaleString("en-US",{maximumFractionDigits:2})+" "+(state.catalog.shop.currency||"د.ل");
+}
+
+function renderAll(){renderProducts();renderCats();renderPreview();}
+
+function renderProducts(){
+  var host=$("productList");host.innerHTML="";
+  var list=sortedProducts();
+  if(!list.length){host.innerHTML='<p class="hint">مفيش منتجات لسه. اضغط «إضافة منتج».</p>';return;}
+  list.forEach(function(p,idx){
+    var row=document.createElement("div");row.className="row";
+    var img=document.createElement("img");
+    img.src=p._imgDataUrl||p.image||"";
+    img.alt=p.name;
+    img.onerror=function(){this.style.visibility="hidden";};
+    var info=document.createElement("div");info.className="info";
+    var b=document.createElement("b");b.textContent=p.name;
+    var s=document.createElement("span");s.textContent=money(p.price)+" · "+catName(p.category);
+    info.appendChild(b);info.appendChild(s);
+    if(p.stock===false){var bd=document.createElement("span");bd.className="badge";bd.textContent="غير متاح";info.appendChild(bd);}
+    if(p._imgDataUrl){var bd2=document.createElement("span");bd2.className="badge ok";bd2.textContent="صورة جديدة";info.appendChild(bd2);}
+    var acts=document.createElement("div");acts.className="acts";
+    acts.appendChild(iconBtn("▲",function(){move(p.id,-1);},idx===0));
+    acts.appendChild(iconBtn("▼",function(){move(p.id,1);},idx===list.length-1));
+    acts.appendChild(iconBtn("✎",function(){openEditor(p.id);},false));
+    row.appendChild(img);row.appendChild(info);row.appendChild(acts);
+    host.appendChild(row);
+  });
+}
+function iconBtn(txt,fn,disabled){
+  var b=document.createElement("button");b.className="iconbtn";b.type="button";b.textContent=txt;b.disabled=!!disabled;
+  b.addEventListener("click",fn);return b;
+}
+function move(id,dir){
+  var list=sortedProducts(),i;
+  for(i=0;i<list.length;i++){if(list[i].id===id)break;}
+  var j=i+dir;if(i<0||j<0||j>=list.length)return;
+  var a=list[i],b=list[j],tmp=a.order;
+  a.order=b.order;b.order=tmp;
+  if(a.order===b.order){a.order=i+dir;b.order=j-dir;}
+  state.dirty=true;renderProducts();renderPreview();
+}
+
+function renderCats(){
+  var host=$("catList");host.innerHTML="";
+  var list=sortedCats();
+  list.forEach(function(c,idx){
+    var row=document.createElement("div");row.className="row";
+    var info=document.createElement("div");info.className="info";
+    var b=document.createElement("b");b.textContent=c.name;
+    var count=state.catalog.products.filter(function(p){return p.category===c.id;}).length;
+    var s=document.createElement("span");s.textContent=count+" منتج";
+    info.appendChild(b);info.appendChild(s);
+    var acts=document.createElement("div");acts.className="acts";
+    acts.appendChild(iconBtn("▲",function(){moveCat(c.id,-1);},idx===0));
+    acts.appendChild(iconBtn("▼",function(){moveCat(c.id,1);},idx===list.length-1));
+    acts.appendChild(iconBtn("✎",function(){renameCat(c.id);},false));
+    acts.appendChild(iconBtn("🗑",function(){deleteCat(c.id);},false));
+    row.appendChild(info);row.appendChild(acts);
+    host.appendChild(row);
+  });
+}
+function moveCat(id,dir){
+  var list=sortedCats(),i;
+  for(i=0;i<list.length;i++){if(list[i].id===id)break;}
+  var j=i+dir;if(i<0||j<0||j>=list.length)return;
+  var a=list[i],b=list[j],tmp=a.order;a.order=b.order;b.order=tmp;
+  if(a.order===b.order){a.order=i+dir;b.order=j-dir;}
+  state.dirty=true;renderCats();renderPreview();
+}
+function renameCat(id){
+  var c=state.catalog.categories.filter(function(x){return x.id===id;})[0];
+  var name=prompt("اسم القسم:",c.name);
+  if(name===null)return;
+  name=name.trim();if(!name)return;
+  c.name=name;state.dirty=true;renderCats();renderPreview();
+}
+function deleteCat(id){
+  var used=state.catalog.products.filter(function(p){return p.category===id;});
+  if(used.length){toast("القسم فيه "+used.length+" منتج — انقلهم الأول",true);return;}
+  if(!confirm("حذف القسم؟"))return;
+  state.catalog.categories=state.catalog.categories.filter(function(x){return x.id!==id;});
+  state.dirty=true;renderCats();renderPreview();
+}
+function addCat(){
+  var name=prompt("اسم القسم الجديد:");
+  if(!name||!name.trim())return;
+  var id="c"+Date.now().toString(36);
+  state.catalog.categories.push({id:id,name:name.trim(),order:sortedCats().length+1});
+  state.dirty=true;renderCats();renderPreview();
+}
+
+function renderPreview(){
+  var chips=$("previewChips"),grid=$("previewGrid");
+  chips.innerHTML="";grid.innerHTML="";
+  var all=document.createElement("span");all.className="on";all.textContent="كل المنتجات";chips.appendChild(all);
+  sortedCats().forEach(function(c){
+    var s=document.createElement("span");s.textContent=c.name;chips.appendChild(s);
+  });
+  var list=sortedProducts();
+  if(!list.length){grid.innerHTML='<p class="hint">مفيش منتجات.</p>';return;}
+  list.forEach(function(p){
+    var card=document.createElement("div");card.className="pcard";
+    var img=document.createElement("img");img.src=p._imgDataUrl||p.image||"";img.alt=p.name;
+    img.onerror=function(){this.style.visibility="hidden";};
+    var b=document.createElement("div");b.className="b";
+    var t=document.createElement("b");t.textContent=p.name;
+    var pr=document.createElement("i");pr.textContent=money(p.price);
+    b.appendChild(t);b.appendChild(pr);
+    card.appendChild(img);card.appendChild(b);
+    grid.appendChild(card);
+  });
+}
+
+function openEditor(id){
+  state.editingId=id||null;state.imgDataUrl=null;
+  var p=null;
+  if(id){p=state.catalog.products.filter(function(x){return x.id===id;})[0];}
+  $("editorTitle").textContent=p?"تعديل منتج":"منتج جديد";
+  $("pName").value=p?p.name:"";
+  $("pPrice").value=p?p.price:"";
+  $("pDesc").value=p?p.desc:"";
+  $("pStock").checked=p?p.stock!==false:true;
+  var sel=$("pCat");sel.innerHTML="";
+  sortedCats().forEach(function(c){
+    var o=document.createElement("option");o.value=c.id;o.textContent=c.name;sel.appendChild(o);
+  });
+  if(p&&p.category)sel.value=p.category;
+  var prev=$("imgPreview");
+  if(p&&p.image){prev.src=p.image;prev.style.visibility="visible";}else{prev.removeAttribute("src");prev.style.visibility="hidden";}
+  $("deleteProductBtn").style.display=p?"block":"none";
+  $("imgInput").value="";
+  $("editor").hidden=false;
+  document.body.style.overflow="hidden";
+}
+function closeEditor(){$("editor").hidden=true;document.body.style.overflow="";state.editingId=null;state.imgDataUrl=null;}
+
+function compress(file){
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var max=1200,w=img.width,h=img.height;
+        if(w>max||h>max){var k=Math.min(max/w,max/h);w=Math.round(w*k);h=Math.round(h*k);}
+        var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+        var ctx=cv.getContext("2d");
+        ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        resolve(cv.toDataURL("image/jpeg",0.85));
+      };
+      img.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+      img.src=reader.result;
+    };
+    reader.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+    reader.readAsDataURL(file);
+  });
+}
+
+function saveProduct(){
+  var name=$("pName").value.trim();
+  var price=parseFloat($("pPrice").value);
+  var cat=$("pCat").value;
+  var desc=$("pDesc").value.trim();
+  var stock=$("pStock").checked;
+  if(!name){toast("اكتب اسم المنتج",true);return;}
+  if(!(price>=0)){toast("اكتب سعر صحيح",true);return;}
+  if(!cat){toast("اختار قسم",true);return;}
+  var list=state.catalog.products,cur=null;
+  if(state.editingId){cur=list.filter(function(x){return x.id===state.editingId;})[0];}
+  if(!cur){
+    cur={id:"p"+Date.now().toString(36),category:cat,name:name,price:price,image:"",desc:desc,stock:stock,order:list.length+1};
+    list.push(cur);
+  }else{
+    cur.name=name;cur.price=price;cur.category=cat;cur.desc=desc;cur.stock=stock;
+  }
+  if(state.imgDataUrl){cur._imgDataUrl=state.imgDataUrl;}
+  state.dirty=true;closeEditor();renderAll();
+  toast("اتحفظ في اللوحة — اضغط «حفظ ونشر»");
+}
+function deleteProduct(){
+  if(!state.editingId)return;
+  if(!confirm("حذف المنتج نهائي؟"))return;
+  state.catalog.products=state.catalog.products.filter(function(x){return x.id!==state.editingId;});
+  state.dirty=true;closeEditor();renderAll();toast("اتشال — اضغط «حفظ ونشر»");
+}
+
+function saveAll(){
+  if(!state.catalog){return;}
+  var btn=$("saveBtn");btn.disabled=true;
+  var cat=state.catalog;
+  var pending=cat.products.filter(function(p){return !!p._imgDataUrl;});
+  var chain=Promise.resolve();
+  var done=0;
+  pending.forEach(function(p){
+    chain=chain.then(function(){
+      done++;
+      status("رفع الصور "+done+"/"+pending.length+"…");
+      var b64=p._imgDataUrl.split(",")[1];
+      var path="images/"+p.id+".jpg";
+      return putFile(path,b64,"صورة: "+p.name).then(function(){
+        p.image=pagesBase()+path;
+        delete p._imgDataUrl;
+      });
+    });
+  });
+  chain=chain.then(function(){
+    status("حفظ الكتالوج…");
+    cat.version=(Number(cat.version)||0)+1;
+    var out=JSON.parse(JSON.stringify(cat));
+    out.products=out.products.map(function(p){
+      var q={id:p.id,category:p.category,name:p.name,price:Number(p.price)||0,image:p.image||"",desc:p.desc||"",stock:p.stock!==false,order:p.order||0};
+      return q;
+    });
+    return putFile("catalog.json",utf8ToB64(JSON.stringify(out,null,1)),"تحديث الكتالوج — إصدار "+out.version);
+  }).then(function(){
+    state.dirty=false;
+    status("محفوظ — إصدار "+cat.version);
+    toast("تم النشر ✓ التطبيق هيتحدّث لوحده");
+    renderAll();
+  }).catch(function(e){
+    status("فشل الحفظ");
+    toast(e.message,true);
+  }).then(function(){btn.disabled=false;});
+}
+
+function login(){
+  var token=$("tokenInput").value.trim();
+  var repo=$("repoInput").value.trim();
+  $("loginErr").textContent="";
+  if(!token){$("loginErr").textContent="الصق التوكن الأول";return;}
+  if(!/^[^\/]+\/[^\/]+$/.test(repo)){$("loginErr").textContent="اسم المستودع لازم يكون owner/repo";return;}
+  state.token=token;state.repo=repo;
+  $("loginBtn").disabled=true;
+  fetch("https://api.github.com/repos/"+repo,{headers:hdr()}).then(function(r){
+    if(r.status===401)throw new Error("التوكن مرفوض (401)");
+    if(r.status===404)throw new Error("المستودع مش موجود أو التوكن مش شايفه (404)");
+    if(!r.ok)throw new Error("فشل التحقق ("+r.status+")");
+    return r.json();
+  }).then(function(j){
+    state.branch=j.default_branch||"main";
+    localStorage.setItem(LS_TOKEN,token);localStorage.setItem(LS_REPO,repo);
+    $("loginView").hidden=true;$("appView").hidden=false;$("logoutBtn").hidden=false;
+    return loadCatalog();
+  }).catch(function(e){
+    $("loginErr").textContent=e.message;
+    state.token="";
+  }).then(function(){$("loginBtn").disabled=false;});
+}
+
+function logout(){
+  localStorage.removeItem(LS_TOKEN);localStorage.removeItem(LS_REPO);
+  state.token="";state.catalog=null;
+  $("appView").hidden=true;$("logoutBtn").hidden=true;$("loginView").hidden=false;
+  $("tokenInput").value="";status("جاهز");
+}
+
+function switchTab(name){
+  ["products","categories","preview"].forEach(function(t){
+    $(t+"Tab").hidden=(t!==name);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
+    b.className=(b.getAttribute("data-tab")===name)?"active":"";
+  });
+  if(name==="preview")renderPreview();
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  var saved=localStorage.getItem(LS_TOKEN);
+  var savedRepo=localStorage.getItem(LS_REPO);
+  if(savedRepo)$("repoInput").value=savedRepo;
+  $("loginBtn").addEventListener("click",login);
+  $("logoutBtn").addEventListener("click",logout);
+  $("addProductBtn").addEventListener("click",function(){openEditor(null);});
+  $("closeEditor").addEventListener("click",closeEditor);
+  $("saveProductBtn").addEventListener("click",saveProduct);
+  $("deleteProductBtn").addEventListener("click",deleteProduct);
+  $("addCatBtn").addEventListener("click",addCat);
+  $("saveBtn").addEventListener("click",saveAll);
+  $("imgInput").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(!f)return;
+    compress(f).then(function(dataUrl){
+      state.imgDataUrl=dataUrl;
+      var prev=$("imgPreview");prev.src=dataUrl;prev.style.visibility="visible";
+      toast("الصورة اتجهزت ("+Math.round(dataUrl.length/1024)+" ك.ب)");
+    }).catch(function(err){toast(err.message,true);});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
+    b.addEventListener("click",function(){switchTab(b.getAttribute("data-tab"));});
+  });
+  if(saved){
+    state.token=saved;state.repo=savedRepo||state.repo;
+    $("tokenInput").value=saved;
+    login();
+  }
+});
+})();
+</script>
+</body>
+</html>
