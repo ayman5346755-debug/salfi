@@ -152,7 +152,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
 <main>
   <section class="card" id="loginView">
     <h2>دخول</h2>
-    <p class="hint">الصق توكن GitHub (classic بـ<b>public_repo</b>، أو fine-grained بـ<b>Contents: Read and write</b> على مستودع سلفي فقط). التوكن يتخزن في متصفح جهازك وحده، ومش بيتبعت لأي مكان غير GitHub.</p>
+    <p class="hint">الصق توكن GitHub (classic بـ<b>public_repo</b>، أو fine-grained بـ<b>Contents: Read and write</b> على مستودع سلفي فقط). يُخزَّن التوكن في متصفح جهازك وحده، ولا يُرسل إلى أي مكان غير GitHub.</p>
     <label for="tokenInput">التوكن</label>
     <input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_... أو ghp_...">
     <label for="repoInput">المستودع</label>
@@ -160,7 +160,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <div style="height:14px"></div>
     <button class="primary" id="loginBtn">دخول</button>
     <p class="err" id="loginErr"></p>
-    <p class="small-note">مش عارف تجيب التوكن؟ GitHub ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token، اختار المستودع <b>salfi</b> بس، وصلاحية <b>Contents: Read and write</b>.</p>
+    <p class="small-note">لا تعرف كيف تحصل على التوكن؟ GitHub ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token، اختر المستودع <b>salfi</b> فقط، والصلاحية <b>Contents: Read and write</b>.</p>
   </section>
 
   <section id="appView" hidden>
@@ -210,7 +210,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <div id="categoriesTab" hidden>
       <button class="amber" id="addCatBtn" style="width:100%;margin-bottom:12px">+ إضافة قسم</button>
       <div id="catList"></div>
-      <p class="small-note">ترتيب الأقسام هنا هو نفسه اللي بيظهر في التطبيق. حذف قسم فيه منتجات مش مسموح — انقل منتجاته الأول.</p>
+      <p class="small-note">ترتيب الأقسام هنا هو نفسه الظاهر في التطبيق. لا يُسمح بحذف قسم يحتوي منتجات — انقل منتجاته أولًا.</p>
     </div>
 
     <div id="bannerTab" hidden>
@@ -241,7 +241,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     </div>
 
     <div id="previewTab" hidden>
-      <p class="hint">دي معاينة حية لشكل الكتالوج في التطبيق (قبل الحفظ).</p>
+      <p class="hint">هذه معاينة حية لشكل الكتالوج في التطبيق (قبل الحفظ).</p>
       <div class="chips" id="previewChips"></div>
       <div class="grid" id="previewGrid"></div>
     </div>
@@ -249,17 +249,17 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <div id="notifyTab" hidden>
       <div class="card">
         <h3>ابعت إشعار</h3>
-        <p class="hint">الإشعار ده بيروح <b>لكل اللي عندهم تطبيق سلفي</b> على الموبايل — مش لشخص واحد. اكتب النص، راجع التأكيد، وبعدها بيوصل خلال ثواني.</p>
+        <p class="hint">يُرسل هذا الإشعار <b>إلى جميع من لديهم تطبيق سلفي</b> على الهاتف — وليس إلى شخص واحد. اكتب النص، وراجع التأكيد، ثم يصل خلال ثوانٍ.</p>
         <label>العنوان (اختياري)</label>
         <input id="notifyTitle" maxlength="80" placeholder="مثال: عرض اليوم">
         <label>نص الإشعار</label>
         <textarea id="notifyBody" maxlength="400" placeholder="مثال: خصم ١٠٪ على كل الاكسسوارات لحد بكرة"></textarea>
-        <p class="small-note">لو سيبت العنوان فاضي، هيتبعت بعنوان «إشعار من سلفي».</p>
+        <p class="small-note">إذا تركت العنوان فارغًا، يُرسل بعنوان «إشعار من سلفي».</p>
         <div style="height:12px"></div>
         <button class="amber" id="notifySendBtn" style="width:100%;height:46px;font-weight:800;border-radius:14px">راجع وابعت</button>
         <p class="err" id="notifyErr"></p>
         <div id="notifyConfirm" hidden style="margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#FFF7ED">
-          <p class="small-note" style="margin:0 0 8px">هيتبعت لكل مستخدمي التطبيق بالشكل ده:</p>
+          <p class="small-note" style="margin:0 0 8px">سيُرسل إلى جميع مستخدمي التطبيق بهذا الشكل:</p>
           <p style="margin:0 0 4px;font-weight:700" id="notifyConfirmTitle"></p>
           <p style="margin:0 0 10px;white-space:pre-wrap" id="notifyConfirmBody"></p>
           <div style="display:flex;gap:8px">
@@ -284,11 +284,11 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <label>صورة المنتج</label>
     <div class="imgbox" id="imgBox">
       <img id="imgPreview" alt="">
-      <span id="imgEmpty">مفيش صورة لسه</span>
+      <span id="imgEmpty">لا توجد صورة بعد</span>
     </div>
     <input id="imgInput" class="fileinput" type="file" accept="image/*">
     <button class="amber" id="pickImgBtn" type="button" style="width:100%">اختيار صورة من الجهاز</button>
-    <p class="hint" style="margin:8px 0 0">الصورة بتترفع بجودتها الأصلية لحد 4 ميجا، وأكبر من كده بتصغر لـ2000 بكسل.</p>
+    <p class="hint" style="margin:8px 0 0">تُرفع الصورة بجودتها الأصلية حتى 4 ميجابايت، وما زاد على ذلك يُصغَّر إلى 2000 بكسل.</p>
     <label for="pName">اسم المنتج</label>
     <input id="pName" placeholder="مثال: آيفون 15 برو ماكس 256 جيجا">
     <label for="pPrice">السعر (دينار ليبي)</label>
@@ -353,8 +353,8 @@ function apiUrl(path){return "https://api.github.com/repos/"+state.repo+"/conten
 
 function errFor(status,path){
   if(status===401)return "التوكن غلط أو منتهي — اعمل توكن جديد والصقه تاني";
-  if(status===403)return "التوكن مش عنده صلاحية كتابة على المستودع (لازم Contents: Read and write، وللتوكن الكلاسيكي public_repo)";
-  if(status===404)return "المستودع مش موجود أو التوكن مش شايفه";
+  if(status===403)return "التوكن لا يملك صلاحية كتابة على المستودع (لازم Contents: Read and write، وللتوكن الكلاسيكي public_repo)";
+  if(status===404)return "المستودع غير موجود أو التوكن لا يستطيع الوصول إليه";
   if(status===409)return "الملف اتغيّر من مكان تاني — اضغط «تحديث» وأعد المحاولة";
   if(status===422)return "GitHub رفض البيانات في "+path;
   return "فشل "+path+" (كود "+status+")";
@@ -385,9 +385,9 @@ var DEFAULT_CATALOG={
 };
 
 function loadCatalog(){
-  status("جاري تحميل الكتالوج…");
+  status("جارٍ تحميل الكتالوج…");
   return getFile("catalog.json").then(function(f){
-    if(!f||!f.content){state.catalog=JSON.parse(JSON.stringify(DEFAULT_CATALOG));toast("مفيش كتالوج على الريبو — بدأنا واحد جديد");}
+    if(!f||!f.content){state.catalog=JSON.parse(JSON.stringify(DEFAULT_CATALOG));toast("لا يوجد كتالوج على المستودع — بدأنا واحدًا جديدًا");}
     else{state.catalog=JSON.parse(b64ToUtf8(f.content));}
     if(!state.catalog.products)state.catalog.products=[];
     if(!state.catalog.categories)state.catalog.categories=[];
@@ -396,7 +396,7 @@ function loadCatalog(){
     status("متصل — "+state.catalog.products.length+" منتج · إصدار "+(state.catalog.version||0));
     renderAll();
   }).catch(function(e){
-    status("مشكلة في التحميل");
+    status("حدثت مشكلة في التحميل");
     toast(e.message,true);
   });
 }
@@ -421,7 +421,7 @@ function renderAll(){renderProducts();renderCats();renderPreview();}
 function renderProducts(){
   var host=$("productList");host.innerHTML="";
   var list=sortedProducts();
-  if(!list.length){host.innerHTML='<p class="hint">مفيش منتجات لسه. اضغط «إضافة منتج».</p>';return;}
+  if(!list.length){host.innerHTML='<p class="hint">لا توجد منتجات بعد. اضغط «إضافة منتج».</p>';return;}
   list.forEach(function(p,idx){
     var row=document.createElement("div");row.className="row";
     var img=document.createElement("img");
@@ -513,16 +513,16 @@ function subsBox(c){
     var del=document.createElement("button");del.type="button";del.className="del";del.textContent="✕";del.title="حذف";
     del.addEventListener("click",function(){
       var used=subUsed(c.id,sb.id);
-      if(used>0){toast("فيه "+used+" منتج في القسم ده — انقلهم الأول","bad");return;}
+      if(used>0){toast("فيه "+used+" منتج في هذا القسم — انقلها أولًا","bad");return;}
       if(!confirm("حذف «"+sb.name+"»؟"))return;
       c.subs=subsOf(c).filter(function(x){return x.id!==sb.id;});
-      state.dirty=true;renderAll();toast("اتحذف — اضغط «حفظ ونشر»");
+      state.dirty=true;renderAll();toast("تم الحذف — اضغط «حفظ ونشر»");
     });
     chip.appendChild(nm);chip.appendChild(cnt);chip.appendChild(ren);chip.appendChild(del);
     wrap.appendChild(chip);
   });
   if(!subs.length){
-    var e=document.createElement("span");e.className="subs-empty";e.textContent="مفيش أقسام فرعية — اضغط «+ قسم فرعي»";
+    var e=document.createElement("span");e.className="subs-empty";e.textContent="لا توجد أقسام فرعية — اضغط «+ قسم فرعي»";
     wrap.appendChild(e);
   }
   box.appendChild(wrap);
@@ -566,7 +566,7 @@ function renderPreview(){
     var s=document.createElement("span");s.textContent=c.name;chips.appendChild(s);
   });
   var list=sortedProducts();
-  if(!list.length){grid.innerHTML='<p class="hint">مفيش منتجات.</p>';return;}
+  if(!list.length){grid.innerHTML='<p class="hint">لا توجد منتجات.</p>';return;}
   list.forEach(function(p){
     var card=document.createElement("div");card.className="pcard";
     var img=document.createElement("img");img.src=p._imgDataUrl||p.image||"";img.alt=p.name;
@@ -617,7 +617,7 @@ function prepareImage(file){
     return new Promise(function(resolve,reject){
       var reader=new FileReader();
       reader.onload=function(){resolve({dataUrl:reader.result,ext:typeExt,original:true});};
-      reader.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+      reader.onerror=function(){reject(new Error("الصورة غير قابلة للقراءة"));};
       reader.readAsDataURL(file);
     });
   }
@@ -634,10 +634,10 @@ function prepareImage(file){
         ctx.drawImage(img,0,0,w,h);
         resolve({dataUrl:cv.toDataURL("image/jpeg",0.92),ext:"jpg",original:false});
       };
-      img.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+      img.onerror=function(){reject(new Error("الصورة غير قابلة للقراءة"));};
       img.src=reader.result;
     };
-    reader.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+    reader.onerror=function(){reject(new Error("الصورة غير قابلة للقراءة"));};
     reader.readAsDataURL(file);
   });
 }
@@ -655,7 +655,7 @@ function saveProduct(){
   var notifyBody=$("pNotifyBody").value.trim();
   if(!name){toast("اكتب اسم المنتج",true);return;}
   if(!(price>=0)){toast("اكتب سعر صحيح",true);return;}
-  if(!cat){toast("اختار قسم",true);return;}
+  if(!cat){toast("اختر قسمًا",true);return;}
   var list=state.catalog.products,cur=null;
   if(state.editingId){cur=list.filter(function(x){return x.id===state.editingId;})[0];}
   if(!cur){
@@ -689,7 +689,7 @@ function saveAll(){
   getFile("catalog.json").then(function(f){
     var remote;
     if(!f||!f.content){
-      if(!confirm("مفيش ملف كتالوج على المستودع. لو كملت هيتكتب من الأول — متأكد؟")){
+      if(!confirm("لا يوجد ملف كتالوج على المستودع. إذا أكملت سيُكتب من جديد — هل أنت متأكد؟")){
         throw new Error("__abort__");
       }
       remote=JSON.parse(JSON.stringify(DEFAULT_CATALOG));
@@ -776,7 +776,7 @@ function login(){
   var token=$("tokenInput").value.trim();
   var repo=$("repoInput").value.trim();
   $("loginErr").textContent="";
-  if(!token){$("loginErr").textContent="الصق التوكن الأول";return;}
+  if(!token){$("loginErr").textContent="الصق التوكن أولًا";return;}
   if(!/^ghp_[A-Za-z0-9]{20,}$/.test(token)&&!/^github_pat_[A-Za-z0-9_]{20,}$/.test(token)){
     $("loginErr").textContent="صيغة التوكن غلط — لازم يبدأ بـghp_ (classic) أو github_pat_ (fine-grained)";
     return;
@@ -828,7 +828,7 @@ document.addEventListener("DOMContentLoaded",function(){
   $("addCatBtn").addEventListener("click",addCat);
   $("saveBtn").addEventListener("click",saveAll);
   $("reloadBtn").addEventListener("click",function(){
-    if(state.dirty&&!confirm("في تغييرات مش منشورة — تحميل الكتالوج من جديد هيمسحها؟"))return;
+    if(state.dirty&&!confirm("هناك تغييرات غير منشورة — إعادة تحميل الكتالوج ستمحوها؟"))return;
     state.dirty=false;loadCatalog();
   });
   $("pickImgBtn").addEventListener("click",function(){$("imgInput").click();});
@@ -959,7 +959,7 @@ document.addEventListener("DOMContentLoaded",function(){
           d.addEventListener("click",function(){
             if(!confirm("حذف «"+p.name+"»؟"))return;
             state.catalog.products=state.catalog.products.filter(function(x){return x.id!==p.id;});
-            state.dirty=true;renderAll();paintStats();applyFilters();toast("اتحذف — اضغط «حفظ ونشر»");
+            state.dirty=true;renderAll();paintStats();applyFilters();toast("تم الحذف — اضغط «حفظ ونشر»");
           });
           acts.appendChild(d);
         }
@@ -1027,8 +1027,8 @@ document.addEventListener("DOMContentLoaded",function(){
     if(nsend)nsend.addEventListener("click",function(){
       var t=($("notifyTitle").value||"").trim(), b=($("notifyBody").value||"").trim();
       var err=$("notifyErr"); if(err)err.textContent="";
-      if(!b){ if(err)err.textContent="نص الإشعار فاضي — اكتب النص الأول"; return; }
-      if(!state.token){ if(err)err.textContent="سجّل الدخول بالتوكن الأول"; return; }
+      if(!b){ if(err)err.textContent="نص الإشعار فارغ — اكتب النص أولًا"; return; }
+      if(!state.token){ if(err)err.textContent="سجّل الدخول بالتوكن أولًا"; return; }
       $("notifyConfirmTitle").textContent=t||"إشعار من سلفي";
       $("notifyConfirmBody").textContent=b;
       $("notifyConfirm").hidden=false;
@@ -1041,12 +1041,12 @@ document.addEventListener("DOMContentLoaded",function(){
       if(!b)return;
       var payload={title:t,body:b,id:String(Date.now())};
       var err=$("notifyErr"); if(err)err.textContent="";
-      nconf.disabled=true; nconf.textContent="جاري الإرسال…";
+      nconf.disabled=true; nconf.textContent="جارٍ الإرسال…";
       putFile("notify.json",utf8ToB64(JSON.stringify(payload)),"إشعار جديد: "+(t||"سلفي"))
         .then(function(){
           $("notifyConfirm").hidden=true;
           $("notifyBody").value="";
-          toast("تم الإرسال ✓ الإشعار بيوصل خلال ثواني");
+          toast("تم الإرسال ✓ يصل الإشعار خلال ثوانٍ");
         })
         .catch(function(e){ if(err)err.textContent=e.message; toast(e.message,true); })
         .then(function(){ nconf.disabled=false; nconf.textContent="تأكيد الإرسال"; });
