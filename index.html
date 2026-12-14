@@ -29,7 +29,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
 button.primary{background:var(--green);color:#fff;width:100%}
 button.primary:active{background:var(--green2)}
-button.amber{background:var(--amber);color:var(--green)}
+button.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff}
 button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);padding:8px 12px;font-size:13px}
 button.small{padding:8px 11px;font-size:13px;border-radius:10px}
 button.danger{background:#FDECEA;color:var(--danger)}
@@ -262,7 +262,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     </div>
     <input id="imgInput" class="fileinput" type="file" accept="image/*">
     <button class="amber" id="pickImgBtn" type="button" style="width:100%">اختيار صورة من الجهاز</button>
-    <p class="small-note">الصورة بتتصغّر تلقائيًا لأقصى ١٢٠٠ بكسل قبل الرفع.</p>
+    <p class="hint" style="margin:8px 0 0">الصورة بتترفع بجودتها الأصلية لحد 4 ميجا، وأكبر من كده بتصغر لـ2000 بكسل.</p>
     <label for="pName">اسم المنتج</label>
     <input id="pName" placeholder="مثال: آيفون 15 برو ماكس 256 جيجا">
     <label for="pPrice">السعر (دينار ليبي)</label>
@@ -552,7 +552,7 @@ function renderPreview(){
 }
 
 function openEditor(id){
-  state.editingId=id||null;state.imgDataUrl=null;
+  state.editingId=id||null;state.imgDataUrl=null;state.imgExt=null;
   var p=null;
   if(id){p=state.catalog.products.filter(function(x){return x.id===id;})[0];}
   $("editorTitle").textContent=p?"تعديل منتج":"منتج جديد";
@@ -575,21 +575,32 @@ function openEditor(id){
   $("editor").hidden=false;
   document.body.style.overflow="hidden";
 }
-function closeEditor(){$("editor").hidden=true;document.body.style.overflow="";state.editingId=null;state.imgDataUrl=null;}
+function closeEditor(){$("editor").hidden=true;document.body.style.overflow="";state.editingId=null;state.imgDataUrl=null;state.imgExt=null;}
 
-function compress(file){
+function prepareImage(file){
+  // الأصل بيتحفظ زي ما هو لو حجمه معقول، وإلا بيصغر لـ2000px بجودة 0.92
+  var MAX_ORIGINAL = 4*1024*1024;
+  var typeExt = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type];
+  if(typeExt && file.size <= MAX_ORIGINAL){
+    return new Promise(function(resolve,reject){
+      var reader=new FileReader();
+      reader.onload=function(){resolve({dataUrl:reader.result,ext:typeExt,original:true});};
+      reader.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
+      reader.readAsDataURL(file);
+    });
+  }
   return new Promise(function(resolve,reject){
     var reader=new FileReader();
     reader.onload=function(){
       var img=new Image();
       img.onload=function(){
-        var max=1200,w=img.width,h=img.height;
+        var max=2000,w=img.width,h=img.height;
         if(w>max||h>max){var k=Math.min(max/w,max/h);w=Math.round(w*k);h=Math.round(h*k);}
         var cv=document.createElement("canvas");cv.width=w;cv.height=h;
         var ctx=cv.getContext("2d");
         ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
         ctx.drawImage(img,0,0,w,h);
-        resolve(cv.toDataURL("image/jpeg",0.85));
+        resolve({dataUrl:cv.toDataURL("image/jpeg",0.92),ext:"jpg",original:false});
       };
       img.onerror=function(){reject(new Error("الصورة مش مقروءة"));};
       img.src=reader.result;
@@ -620,7 +631,7 @@ function saveProduct(){
     cur.name=name;cur.price=price;cur.category=cat;cur.desc=desc;cur.stock=stock;
     cur.brand=brand;cur.amount=amount;cur.oldPrice=oldPrice;
   }
-  if(state.imgDataUrl){cur._imgDataUrl=state.imgDataUrl;}
+  if(state.imgDataUrl){cur._imgDataUrl=state.imgDataUrl;cur._imgExt=state.imgExt||"jpg";}
   state.dirty=true;closeEditor();renderAll();
   toast("اتحفظ في اللوحة — اضغط «حفظ ونشر»");
 }
@@ -666,7 +677,7 @@ function saveAll(){
         var lp=localById[rp.id];
         merged.push({id:lp.id,category:lp.category,name:lp.name,brand:lp.brand||"",price:Number(lp.price)||0,
           oldPrice:Number(lp.oldPrice)||0,amount:lp.amount||"",image:lp.image||rp.image||"",desc:lp.desc||"",
-          stock:lp.stock!==false,order:lp.order||rp.order||0,_img:lp._imgDataUrl});
+          stock:lp.stock!==false,order:lp.order||rp.order||0,_img:lp._imgDataUrl,_imgExt:lp._imgExt});
       }else if(state.baseIds.indexOf(rp.id)>=0){
         // كان موجود وقت التحميل واتشال من اللوحة => احذفه
       }else{
@@ -679,7 +690,7 @@ function saveAll(){
       if(!seen[lp2.id]){
         merged.push({id:lp2.id,category:lp2.category,name:lp2.name,brand:lp2.brand||"",price:Number(lp2.price)||0,
           oldPrice:Number(lp2.oldPrice)||0,amount:lp2.amount||"",image:lp2.image||"",desc:lp2.desc||"",
-          stock:lp2.stock!==false,order:lp2.order||0,_img:lp2._imgDataUrl});
+          stock:lp2.stock!==false,order:lp2.order||0,_img:lp2._imgDataUrl,_imgExt:lp2._imgExt});
       }
     }
 
@@ -690,7 +701,7 @@ function saveAll(){
       chain=chain.then(function(){
         done++;
         status("رفع الصور "+done+"/"+pending.length+"…");
-        var path="images/"+p.id+".jpg";
+        var path="images/"+p.id+"."+(p._imgExt||"jpg");
         return putFile(path,p._img.split(",")[1],"صورة: "+p.name).then(function(){
           p.image=pagesBase()+path;
           delete p._img;
@@ -784,10 +795,10 @@ document.addEventListener("DOMContentLoaded",function(){
   $("imgInput").addEventListener("change",function(e){
     var f=e.target.files&&e.target.files[0];
     if(!f)return;
-    compress(f).then(function(dataUrl){
-      state.imgDataUrl=dataUrl;
-      var prev=$("imgPreview");prev.src=dataUrl;$("imgBox").className="imgbox has";
-      toast("الصورة اتجهزت ("+Math.round(dataUrl.length/1024)+" ك.ب)");
+    prepareImage(f).then(function(res){
+      state.imgDataUrl=res.dataUrl;state.imgExt=res.ext;
+      var prev=$("imgPreview");prev.src=res.dataUrl;$("imgBox").className="imgbox has";
+      toast("الصورة جاهزة — "+(res.original?"بجودتها الأصلية":"مصغّرة")+" ("+Math.round(res.dataUrl.length/1024)+" ك.ب)");
     }).catch(function(err){toast(err.message,true);});
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
