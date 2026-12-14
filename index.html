@@ -172,6 +172,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         <button class="navitem" data-nav="banner"><span>★</span> البانر</button>
         <button class="navitem" data-nav="settings"><span>⚙</span> الإعدادات</button>
         <button class="navitem" data-nav="preview"><span>◉</span> معاينة</button>
+        <button class="navitem" data-nav="notify"><span>✉</span> ابعت إشعار</button>
         <div class="side-foot">
           <button class="plain" id="backBtn" style="width:100%">↩ رجوع</button>
           <button class="plain" id="reloadBtn" style="width:100%">تحديث</button>
@@ -243,6 +244,31 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
       <p class="hint">دي معاينة حية لشكل الكتالوج في التطبيق (قبل الحفظ).</p>
       <div class="chips" id="previewChips"></div>
       <div class="grid" id="previewGrid"></div>
+    </div>
+
+    <div id="notifyTab" hidden>
+      <div class="card">
+        <h3>ابعت إشعار</h3>
+        <p class="hint">الإشعار ده بيروح <b>لكل اللي عندهم تطبيق سلفي</b> على الموبايل — مش لشخص واحد. اكتب النص، راجع التأكيد، وبعدها بيوصل خلال ثواني.</p>
+        <label>العنوان (اختياري)</label>
+        <input id="notifyTitle" maxlength="80" placeholder="مثال: عرض اليوم">
+        <label>نص الإشعار</label>
+        <textarea id="notifyBody" maxlength="400" placeholder="مثال: خصم ١٠٪ على كل الاكسسوارات لحد بكرة"></textarea>
+        <p class="small-note">لو سيبت العنوان فاضي، هيتبعت بعنوان «إشعار من سلفي».</p>
+        <div style="height:12px"></div>
+        <button class="amber" id="notifySendBtn" style="width:100%;height:46px;font-weight:800;border-radius:14px">راجع وابعت</button>
+        <p class="err" id="notifyErr"></p>
+        <div id="notifyConfirm" hidden style="margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#FFF7ED">
+          <p class="small-note" style="margin:0 0 8px">هيتبعت لكل مستخدمي التطبيق بالشكل ده:</p>
+          <p style="margin:0 0 4px;font-weight:700" id="notifyConfirmTitle"></p>
+          <p style="margin:0 0 10px;white-space:pre-wrap" id="notifyConfirmBody"></p>
+          <div style="display:flex;gap:8px">
+            <button class="amber" id="notifyConfirmBtn" style="flex:1;height:42px;border-radius:12px;font-weight:800">تأكيد الإرسال</button>
+            <button class="mini" id="notifyCancelBtn" style="height:42px">إلغاء</button>
+          </div>
+        </div>
+        <p class="small-note">كل إرسال بيتكتب في ملف notify.json بمعرّف جديد، والورك فلو بيبعت منه على طول.</p>
+      </div>
     </div>
       </main>
     </div>
@@ -884,7 +910,7 @@ document.addEventListener("DOMContentLoaded",function(){
 (function(){
   function $(id){return document.getElementById(id);}
   var q="", catFilter="all", sortMode="order";
-  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة"};
+  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة",notify:"ابعت إشعار"};
 
   function paintStats(){
     try{
@@ -989,13 +1015,41 @@ document.addEventListener("DOMContentLoaded",function(){
       b.addEventListener("click",function(){
         var n=b.getAttribute("data-nav");
         document.querySelectorAll(".navitem").forEach(function(x){x.classList.toggle("active",x===b);});
-        ["products","categories","banner","settings","preview"].forEach(function(t){
+        ["products","categories","banner","settings","preview","notify"].forEach(function(t){
           var el=$(t+"Tab"); if(el) el.hidden=(t!==n);
         });
         if($("pageTitle"))$("pageTitle").textContent=titles[n]||"";
         if(n==="settings"||n==="banner")fillForms();
         if(n==="preview"&&typeof renderPreview==="function")renderPreview();
       });
+    });
+    var nsend=$("notifySendBtn");
+    if(nsend)nsend.addEventListener("click",function(){
+      var t=($("notifyTitle").value||"").trim(), b=($("notifyBody").value||"").trim();
+      var err=$("notifyErr"); if(err)err.textContent="";
+      if(!b){ if(err)err.textContent="نص الإشعار فاضي — اكتب النص الأول"; return; }
+      if(!state.token){ if(err)err.textContent="سجّل الدخول بالتوكن الأول"; return; }
+      $("notifyConfirmTitle").textContent=t||"إشعار من سلفي";
+      $("notifyConfirmBody").textContent=b;
+      $("notifyConfirm").hidden=false;
+    });
+    var ncancel=$("notifyCancelBtn");
+    if(ncancel)ncancel.addEventListener("click",function(){$("notifyConfirm").hidden=true;});
+    var nconf=$("notifyConfirmBtn");
+    if(nconf)nconf.addEventListener("click",function(){
+      var t=($("notifyTitle").value||"").trim(), b=($("notifyBody").value||"").trim();
+      if(!b)return;
+      var payload={title:t,body:b,id:String(Date.now())};
+      var err=$("notifyErr"); if(err)err.textContent="";
+      nconf.disabled=true; nconf.textContent="جاري الإرسال…";
+      putFile("notify.json",utf8ToB64(JSON.stringify(payload)),"إشعار جديد: "+(t||"سلفي"))
+        .then(function(){
+          $("notifyConfirm").hidden=true;
+          $("notifyBody").value="";
+          toast("تم الإرسال ✓ الإشعار بيوصل خلال ثواني");
+        })
+        .catch(function(e){ if(err)err.textContent=e.message; toast(e.message,true); })
+        .then(function(){ nconf.disabled=false; nconf.textContent="تأكيد الإرسال"; });
     });
     var si=$("searchInput");
     if(si)si.addEventListener("input",function(){q=this.value.trim();applyFilters();});
@@ -1013,6 +1067,4 @@ document.addEventListener("DOMContentLoaded",function(){
 })();
 </script>
 </body>
-</html>
-
 </html>
