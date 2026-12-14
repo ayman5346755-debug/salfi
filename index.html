@@ -359,8 +359,16 @@ function errFor(status,path){
   if(status===422)return "GitHub رفض البيانات في "+path;
   return "فشل "+path+" (كود "+status+")";
 }
+// طلب لـ GitHub بمهلة محددة — عشان مفيش زرار يفضل معلّق للأبد
+function ghFetch(url,opts,ms){
+  var o=opts||{};
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  if(ctrl)o.signal=ctrl.signal;
+  var tid=setTimeout(function(){ if(ctrl){ try{ctrl.abort();}catch(e){} } }, ms||12000);
+  return fetch(url,o).then(function(r){ clearTimeout(tid); return r; }, function(e){ clearTimeout(tid); throw e; });
+}
 function getFile(path){
-  return fetch(apiUrl(path)+"?ref="+state.branch,{headers:hdr(),cache:"no-store"}).then(function(r){
+  return ghFetch(apiUrl(path)+"?ref="+state.branch,{headers:hdr(),cache:"no-store"},12000).then(function(r){
     if(r.status===404)return null;
     if(!r.ok)throw new Error(errFor(r.status,path));
     return r.json();
@@ -370,7 +378,7 @@ function putFile(path,b64,message){
   return getFile(path).then(function(cur){
     var body={message:message,content:b64,branch:state.branch};
     if(cur&&cur.sha)body.sha=cur.sha;
-    return fetch(apiUrl(path),{method:"PUT",headers:hdr(),body:JSON.stringify(body)});
+    return ghFetch(apiUrl(path),{method:"PUT",headers:hdr(),body:JSON.stringify(body)},15000);
   }).then(function(r){
     if(!r.ok)return r.text().then(function(t){var e=new Error(errFor(r.status,path));e.status=r.status;throw e;});
     return r.json();
@@ -1039,17 +1047,35 @@ document.addEventListener("DOMContentLoaded",function(){
     if(nconf)nconf.addEventListener("click",function(){
       var t=($("notifyTitle").value||"").trim(), b=($("notifyBody").value||"").trim();
       if(!b)return;
-      var payload={title:t,body:b,id:String(Date.now())};
-      var err=$("notifyErr"); if(err)err.textContent="";
+      var err=$("notifyErr");
+      if(err)err.textContent="";
+      var done=false;
+      function finish(msg,bad){
+        if(done)return; done=true;
+        nconf.disabled=false; nconf.textContent="تأكيد الإرسال";
+        if(msg){ toast(msg,bad); if(err)err.textContent=bad?msg:""; }
+      }
       nconf.disabled=true; nconf.textContent="جارٍ الإرسال…";
-      putFile("notify.json",utf8ToB64(JSON.stringify(payload)),"إشعار جديد: "+(t||"سلفي"))
-        .then(function(){
+      var payload={title:t,body:b,id:String(Date.now())};
+      getFile("notify.json")
+        .then(function(cur){
+          var body={message:"إشعار جديد: "+(t||"سلفي"),content:utf8ToB64(JSON.stringify(payload)),branch:state.branch};
+          if(cur&&cur.sha)body.sha=cur.sha;
+          return ghFetch(apiUrl("notify.json"),{method:"PUT",headers:hdr(),body:JSON.stringify(body)},15000);
+        })
+        .then(function(r){
+          if(!r.ok)throw new Error(errFor(r.status,"notify.json"));
           $("notifyConfirm").hidden=true;
           $("notifyBody").value="";
-          toast("تم الإرسال ✓ يصل الإشعار خلال ثوانٍ");
+          finish("تم الإرسال ✓ يصل الإشعار خلال ثوانٍ",false);
         })
-        .catch(function(e){ if(err)err.textContent=e.message; toast(e.message,true); })
-        .then(function(){ nconf.disabled=false; nconf.textContent="تأكيد الإرسال"; });
+        .catch(function(e){
+          var m;
+          if(e&&e.name==="AbortError"){ m="ما وصلش رد من GitHub خلال المهلة — لو النت ضعيف جرّب تاني، وخد بالك إن الإرسال ممكن يكون نجح فعلًا فالأفضل تتأكد قبل ما تعيد"; }
+          else if(e&&e.message){ m=e.message; }
+          else { m="فشل الإرسال — تحقق من الاتصال بالإنترنت"; }
+          finish(m,true);
+        });
     });
     var si=$("searchInput");
     if(si)si.addEventListener("input",function(){q=this.value.trim();applyFilters();});
