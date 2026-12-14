@@ -1,0 +1,39 @@
+name: Notify customers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'catalog.json'
+      - 'notify.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install sender dependencies
+        run: pip install --quiet google-auth requests
+      - name: Send the notification
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: python3 tools/send_fcm.py
+      - name: Remember the last sent announcement id
+        continue-on-error: true
+        run: |
+          if [ -f notify-sent.txt ]; then
+            git config user.name "salfi-notifier"
+            git config user.email "salfi-notifier@users.noreply.github.com"
+            git add notify-sent.txt
+            git diff --cached --quiet || git commit -m "Record last sent announcement id"
+            git push
+          fi
