@@ -143,7 +143,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <div class="mark">س</div>
     <div>
       <h1>سلفي</h1>
-      <p>لوحة التحكم</p>
+      <p>لوحة التحكم · نسخة 4</p>
     </div>
   </div>
   <button class="ghost" id="logoutBtn" hidden>خروج</button>
@@ -258,6 +258,8 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         <div style="height:12px"></div>
         <button class="amber" id="notifySendBtn" style="width:100%;height:46px;font-weight:800;border-radius:14px">راجع وابعت</button>
         <p class="err" id="notifyErr"></p>
+        <button class="mini" id="notifyDiagBtn" style="width:100%;height:38px;margin-top:2px">اختبار الاتصال بـ GitHub</button>
+        <p class="small-note" id="notifyDiag" style="white-space:pre-wrap"></p>
         <div id="notifyConfirm" hidden style="margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#FFF7ED">
           <p class="small-note" style="margin:0 0 8px">سيُرسل إلى جميع مستخدمي التطبيق بهذا الشكل:</p>
           <p style="margin:0 0 4px;font-weight:700" id="notifyConfirmTitle"></p>
@@ -1043,6 +1045,31 @@ document.addEventListener("DOMContentLoaded",function(){
     });
     var ncancel=$("notifyCancelBtn");
     if(ncancel)ncancel.addEventListener("click",function(){$("notifyConfirm").hidden=true;});
+    var ndiag=$("notifyDiagBtn");
+    if(ndiag)ndiag.addEventListener("click",function(){
+      var out=$("notifyDiag");
+      out.textContent="جارٍ الاختبار…";
+      if(!state.token){ out.textContent="مفيش توكن مسجّل — سجّل الدخول أولًا"; return; }
+      var lines=[];
+      ghFetch("https://api.github.com/repos/"+state.repo,{headers:hdr(),cache:"no-store"},12000)
+        .then(function(r){
+          lines.push("حالة المستودع: "+r.status+(r.status===200?" (تمام)":""));
+          var sc=r.headers.get("x-oauth-scopes");
+          if(sc)lines.push("صلاحيات التوكن الكلاسيكي: "+sc);
+          return ghFetch(apiUrl("notify.json")+"?ref="+state.branch,{headers:hdr(),cache:"no-store"},12000);
+        })
+        .then(function(r){
+          lines.push("قراءة notify.json: "+r.status+(r.status===404?" (الملف غير موجود — طبيعي)":r.status===200?" (موجود)":""));
+          if(r.status===401){ lines.push("النتيجة: التوكن غير صالح أو منتهي — لازم توكن جديد"); }
+          else if(r.status===403){ lines.push("النتيجة: التوكن مقروء لكن صلاحية الكتابة ناقصة"); }
+          else if(r.status===200||r.status===404){ lines.push("النتيجة: الاتصال سليم والتوكن شغال"); }
+          out.textContent=lines.join("\n");
+        })
+        .catch(function(e){
+          var m=(e&&e.name==="AbortError")?"لا يوجد رد خلال ١٢ ثانية — الشبكة على الجهاز متوقفة أو GitHub محجوب":"فشل الاتصال: "+((e&&e.message)||e);
+          out.textContent=lines.concat([m]).join("\n");
+        });
+    });
     var nconf=$("notifyConfirmBtn");
     if(nconf)nconf.addEventListener("click",function(){
       var t=($("notifyTitle").value||"").trim(), b=($("notifyBody").value||"").trim();
