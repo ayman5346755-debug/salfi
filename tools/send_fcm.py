@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Sends one FCM notification to the app's topic when new products land in catalog.json."""
+"""Sends one FCM notification to the app's topic when new products land in catalog.json.
+
+A new product may carry its own wording:
+  notify_title  (optional) - exact notification title
+  notify_body   (required for custom text) - exact notification body
+When the first new product with notify_body is found, that text is sent as written;
+otherwise the message is built automatically from the product name and price.
+"""
 import json
 import os
 import subprocess
@@ -35,6 +42,33 @@ def price_text(product, currency):
     return f"{shown} {currency}"
 
 
+def default_title(count):
+    if count == 1:
+        return "منتج جديد في سلفي"
+    return f"{count} منتجات جديدة في سلفي"
+
+
+def automatic_body(products, currency):
+    lines = []
+    for product in products[:3]:
+        price = price_text(product, currency)
+        name = product.get("name", "")
+        lines.append(f"{name} - {price}" if price else name)
+    if len(products) > 3:
+        lines.append(f"و{len(products) - 3} غيرهم")
+    return "\n".join(lines)
+
+
+def custom_message(products):
+    """First new product that carries its own notification text, if any."""
+    for product in products:
+        body = (product.get("notify_body") or "").strip()
+        if body:
+            title = (product.get("notify_title") or "").strip()
+            return title, body
+    return None, None
+
+
 def main():
     raw_key = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
     if not raw_key:
@@ -57,19 +91,15 @@ def main():
         return 0
 
     currency = (current.get("shop") or {}).get("currency", "د.ل")
-    if len(new_products) == 1:
-        title = "منتج جديد في سلفي"
-    else:
-        title = f"{len(new_products)} منتجات جديدة في سلفي"
 
-    lines = []
-    for product in new_products[:3]:
-        price = price_text(product, currency)
-        name = product.get("name", "")
-        lines.append(f"{name} - {price}" if price else name)
-    if len(new_products) > 3:
-        lines.append(f"و{len(new_products) - 3} غيرهم")
-    body = "\n".join(lines)
+    custom_title, custom_body = custom_message(new_products)
+    if custom_body:
+        title = custom_title or default_title(len(new_products))
+        body = custom_body
+        print("using the product's own notification text")
+    else:
+        title = default_title(len(new_products))
+        body = automatic_body(new_products, currency)
 
     creds = service_account.Credentials.from_service_account_info(
         key_info, scopes=["https://www.googleapis.com/auth/firebase.messaging"]
