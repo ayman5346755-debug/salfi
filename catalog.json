@@ -1,5 +1,5 @@
 {
- "version": 13,
+ "version": 14,
  "shop": {
   "name": "سلفي",
   "city": "القبة، ليبيا",
@@ -349,6 +349,19 @@
    "desc": "",
    "stock": true,
    "order": 17
+  },
+  {
+   "id": "pmxnit1k8",
+   "category": "phones",
+   "name": "poco x6 pro",
+   "brand": "poco",
+   "price": 2800,
+   "oldPrice": 0,
+   "amount": "",
+   "image": "https://ayman5346755-debug.github.io/salfi/images/pmxnit1k8.jpg",
+   "desc": "وصل البوكو💥",
+   "stock": true,
+   "order": 18
   }
  ]
 }
