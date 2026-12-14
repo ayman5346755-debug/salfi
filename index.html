@@ -275,6 +275,10 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
     <input id="pAmount" placeholder="مثال: 660 شدة، رصيد 10 د.ل، 128 جيجا">
     <label for="pOldPrice">السعر قبل الخصم (اختياري — لو كتبته هيظهر شارة عروض)</label>
     <input id="pOldPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+    <label for="pNotifyTitle">عنوان الإشعار (اختياري)</label>
+    <input id="pNotifyTitle" placeholder="مثال: وصل آيفون 15 برو ماكس">
+    <label for="pNotifyBody">نص الإشعار (اختياري)</label>
+    <input id="pNotifyBody" placeholder="مثال: متوفر الآن بكمية محدودة — 8,900 د.ل">
     <label for="pDesc">وصف قصير</label>
     <textarea id="pDesc" placeholder="سطر أو سطرين عن المنتج"></textarea>
     <label style="display:flex;align-items:center;gap:9px;margin-top:14px">
@@ -562,6 +566,8 @@ function openEditor(id){
   $("pBrand").value=p?(p.brand||""):"";
   $("pAmount").value=p?(p.amount||""):"";
   $("pOldPrice").value=p?(p.oldPrice||""):"";
+  $("pNotifyTitle").value=p?(p.notify_title||""):"";
+  $("pNotifyBody").value=p?(p.notify_body||""):"";
   $("pStock").checked=p?p.stock!==false:true;
   var sel=$("pCat");sel.innerHTML="";
   sortedCats().forEach(function(c){
@@ -619,17 +625,20 @@ function saveProduct(){
   var brand=$("pBrand").value.trim();
   var amount=$("pAmount").value.trim();
   var oldPrice=parseFloat($("pOldPrice").value)||0;
+  var notifyTitle=$("pNotifyTitle").value.trim();
+  var notifyBody=$("pNotifyBody").value.trim();
   if(!name){toast("اكتب اسم المنتج",true);return;}
   if(!(price>=0)){toast("اكتب سعر صحيح",true);return;}
   if(!cat){toast("اختار قسم",true);return;}
   var list=state.catalog.products,cur=null;
   if(state.editingId){cur=list.filter(function(x){return x.id===state.editingId;})[0];}
   if(!cur){
-    cur={id:"p"+Date.now().toString(36),category:cat,name:name,brand:brand,price:price,oldPrice:oldPrice,amount:amount,image:"",desc:desc,stock:stock,order:list.length+1};
+    cur={id:"p"+Date.now().toString(36),category:cat,name:name,brand:brand,price:price,oldPrice:oldPrice,amount:amount,image:"",desc:desc,stock:stock,order:list.length+1,notify_title:notifyTitle,notify_body:notifyBody};
     list.push(cur);
   }else{
     cur.name=name;cur.price=price;cur.category=cat;cur.desc=desc;cur.stock=stock;
     cur.brand=brand;cur.amount=amount;cur.oldPrice=oldPrice;
+    cur.notify_title=notifyTitle;cur.notify_body=notifyBody;
   }
   if(state.imgDataUrl){cur._imgDataUrl=state.imgDataUrl;cur._imgExt=state.imgExt||"jpg";}
   state.dirty=true;closeEditor();renderAll();
@@ -677,7 +686,8 @@ function saveAll(){
         var lp=localById[rp.id];
         merged.push({id:lp.id,category:lp.category,name:lp.name,brand:lp.brand||"",price:Number(lp.price)||0,
           oldPrice:Number(lp.oldPrice)||0,amount:lp.amount||"",image:lp.image||rp.image||"",desc:lp.desc||"",
-          stock:lp.stock!==false,order:lp.order||rp.order||0,_img:lp._imgDataUrl,_imgExt:lp._imgExt});
+          stock:lp.stock!==false,order:lp.order||rp.order||0,_img:lp._imgDataUrl,_imgExt:lp._imgExt,
+          notify_title:lp.notify_title||"",notify_body:lp.notify_body||""});
       }else if(state.baseIds.indexOf(rp.id)>=0){
         // كان موجود وقت التحميل واتشال من اللوحة => احذفه
       }else{
@@ -690,7 +700,8 @@ function saveAll(){
       if(!seen[lp2.id]){
         merged.push({id:lp2.id,category:lp2.category,name:lp2.name,brand:lp2.brand||"",price:Number(lp2.price)||0,
           oldPrice:Number(lp2.oldPrice)||0,amount:lp2.amount||"",image:lp2.image||"",desc:lp2.desc||"",
-          stock:lp2.stock!==false,order:lp2.order||0,_img:lp2._imgDataUrl,_imgExt:lp2._imgExt});
+          stock:lp2.stock!==false,order:lp2.order||0,_img:lp2._imgDataUrl,_imgExt:lp2._imgExt,
+          notify_title:lp2.notify_title||"",notify_body:lp2.notify_body||""});
       }
     }
 
@@ -713,9 +724,12 @@ function saveAll(){
       status("حفظ الكتالوج…");
       var ver=Math.max(Number(remote.version)||0,Number(local.version)||0)+1;
       var out={version:ver,shop:local.shop||remote.shop,categories:local.categories||remote.categories,
-        products:merged.map(function(p){return {id:p.id,category:p.category,name:p.name,brand:p.brand||"",
+        products:merged.map(function(p){var o={id:p.id,category:p.category,name:p.name,brand:p.brand||"",
           price:Number(p.price)||0,oldPrice:Number(p.oldPrice)||0,amount:p.amount||"",image:p.image||"",
-          desc:p.desc||"",stock:p.stock!==false,order:p.order||0};})};
+          desc:p.desc||"",stock:p.stock!==false,order:p.order||0};
+          if(p.notify_title)o.notify_title=p.notify_title;
+          if(p.notify_body)o.notify_body=p.notify_body;
+          return o;})};
       return putFile("catalog.json",utf8ToB64(JSON.stringify(out,null,1)),"تحديث الكتالوج — إصدار "+ver).then(function(){
         state.catalog=JSON.parse(JSON.stringify(out));
         state.baseIds=out.products.map(function(p){return p.id;});
