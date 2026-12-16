@@ -257,27 +257,26 @@ jobs:
 
                   unread_shop = as_int(meta.get("unreadShop"))
                   pushed_shop = as_int(meta.get("pushShop"))
-                  # صاحب الرسالة ماياخدش إشعار برسالته: رسالة from=shop معناها إن الرد من المتجر
-                  # (مالك)، ورسالة from=user معناها إنها من العميل — وكذلك عقدة المالك نفسها
+                  pushed_shop_ts = as_int(meta.get("pushShopTs"))
+                  # صاحب الرسالة ماياخدش إشعار برسالته: from=shop معناها الرد من المتجر،
+                  # from=user معناها من العميل — وعقدة المالك نفسها مستثناة
                   owner_should_get = (last_from == "user") and (uid != OWNER_UID)
-                  if unread_shop > pushed_shop and owner_should_get:
+                  # المقارنة بالوقت مش بالعداد: العدادات بتتصفّر عند القراءة فوقت آخر رسالة أدق
+                  if last_ts > pushed_shop_ts and owner_should_get:
                       name = (meta.get("name") or "").strip() or "عميل"
-                      # نحجز العدّاد قبل الإرسال: لو الحجز فشل مرتين، منبعتش خالص
-                      # (منع تكرار نفس الإشعار كل دقيقة لما الكتابة على القاعدة تفشل)
                       claimed = False
                       for attempt in range(2):
                           try:
-                              patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
+                              patch(f"/chats/{uid}/meta", {"pushShopTs": last_ts, "pushShop": unread_shop})
                               claimed = True
                               break
                           except Exception as e:
-                              print(f"claim pushShop failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
+                              print(f"claim pushShopTs failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
                               time.sleep(1)
                       if not claimed:
                           failed += 1
-                          print(f"skip owner push uid={uid}: تعذّر تسجيل pushShop")
+                          print(f"skip owner push uid={uid}: تعذّر تسجيل pushShopTs")
                       else:
-                              # توكن جهاز المالك من /owner/push، ولو مش موجود أو ميت نرجع للـtopic
                           owner_token = ""
                           try:
                               op = get("/owner/push") or {}
@@ -288,7 +287,6 @@ jobs:
                           ok, dead = send(target, f"رسالة جديدة من {name}", last_text,
                                           "chat_owner", chat_uid=uid, count=unread_shop, msg_id=last_mid)
                           if not ok and owner_token:
-                              # التوكن ميت: نمسحه ونبعت على التوبيك
                               print(f"owner token dead ({uid[:8]}): fallback to topic")
                               try:
                                   patch("/owner/push", {"token": None})
@@ -298,42 +296,39 @@ jobs:
                                            "chat_owner", chat_uid=uid, count=unread_shop, msg_id=last_mid)
                           if not ok:
                               failed += 1
-                              # الإرسال فشل: نرجّع العدّاد عشان تتجرّب المرة الجاية (مرة واحدة بس)
                               try:
-                                  patch(f"/chats/{uid}/meta", {"pushShop": pushed_shop})
+                                  patch(f"/chats/{uid}/meta", {"pushShopTs": pushed_shop_ts})
                               except Exception as e:
-                                  print(f"rollback pushShop failed uid={uid}: {repr(e)[:120]}")
+                                  print(f"rollback pushShopTs failed uid={uid}: {repr(e)[:120]}")
 
                   unread_user = as_int(meta.get("unreadUser"))
                   pushed_user = as_int(meta.get("pushUser"))
+                  pushed_user_ts = as_int(meta.get("pushUserTs"))
                   user_token = meta.get("token")
                   customer_should_get = (last_from == "shop")
-                  if unread_user > pushed_user and user_token and customer_should_get:
+                  if last_ts > pushed_user_ts and user_token and customer_should_get:
                       claimed = False
                       for attempt in range(2):
                           try:
-                              patch(f"/chats/{uid}/meta", {"pushUser": unread_user})
+                              patch(f"/chats/{uid}/meta", {"pushUserTs": last_ts, "pushUser": unread_user})
                               claimed = True
                               break
                           except Exception as e:
-                              print(f"claim pushUser failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
+                              print(f"claim pushUserTs failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
                               time.sleep(1)
                       if not claimed:
                           failed += 1
-                          print(f"skip user push uid={uid}: تعذّر تسجيل pushUser")
+                          print(f"skip user push uid={uid}: تعذّر تسجيل pushUserTs")
                           continue
                       ok, dead = send(user_token, "رد جديد من سلفي", last_text,
                                       "chat", chat_uid=uid, count=unread_user, msg_id=last_mid)
-                      if ok:
-                          pass
-                      else:
+                      if not ok:
                           try:
-                              patch(f"/chats/{uid}/meta", {"pushUser": pushed_user})
+                              patch(f"/chats/{uid}/meta", {"pushUserTs": pushed_user_ts})
                           except Exception as e:
-                              print(f"rollback pushUser failed uid={uid}: {repr(e)[:120]}")
+                              print(f"rollback pushUserTs failed uid={uid}: {repr(e)[:120]}")
                           failed += 1
                           if dead:
-                              # توكن ميت (تطبيق اتشال أو اتغير): نمسحه عشان مايفضلش يعطل الإرسال
                               print(f"dead token removed for {uid[:8]}")
                               patch(f"/chats/{uid}/meta", {"token": None})
               return failed
