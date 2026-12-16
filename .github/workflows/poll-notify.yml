@@ -40,8 +40,8 @@ jobs:
           TOPIC = "new_products"
           OWNER_TOPIC = "salfi_owner_panel"
           # قناتان مختلفتان: المنتجات لها صوتها، والمحادثة لها صوت المحادثة
-          CHANNEL_PROD = "salfi_new_products_v3"
-          CHANNEL_CHAT = "salfi_chat_v4"
+          CHANNEL_PROD = "salfi_new_products_v4"
+          CHANNEL_CHAT = "salfi_chat_v5"
           # قناة لوحة المالك: جرس قصير مختلف عن صوت التطبيق
           CHANNEL_PANEL = "salfi_panel_chat_v2"
           KEEP = 50
