@@ -55,15 +55,3 @@ jobs:
           if isinstance(own, dict):
               om = own.get("meta") or {}
               print("owner-token-len:", len(om.get("token") or ""), "keys:", sorted(om.keys()))
-          # إرسال رد تجريبي من المتجر على شات جهاز أيمن
-          ts = int(time.time() * 1000)
-          text = "رسالة تجريبية من المتجر: تأكيد وصول إشعار اللوحة"
-          mid = "t%d" % ts
-          m = requests.put(f"{DB}/chats/{TARGET}/messages/{mid}.json", params=q,
-                           json={"from": "shop", "text": text, "ts": ts, "read": False}, timeout=30)
-          tgt = (chats.get(TARGET) or {}).get("meta") or {}
-          unread = int(tgt.get("unreadUser") or 0)
-          p = requests.patch(f"{DB}/chats/{TARGET}/meta.json", params=q,
-                             json={"lastText": text, "lastTs": ts, "unreadUser": unread + 1}, timeout=30)
-          print("test-message", m.status_code, "meta", p.status_code, "unreadUser", unread, "->", unread + 1)
-          PYCODE
