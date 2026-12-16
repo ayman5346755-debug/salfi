@@ -153,28 +153,33 @@ jobs:
           def poll_once():
               failed = 0
 
-              # ١) إشعارات يكتبها المالك من التطبيق
-              data = get("/notify/requests") or {}
-              pending = [(k, v) for k, v in data.items() if isinstance(v, dict) and v.get("status") == "pending"]
-              pending.sort(key=lambda kv: kv[1].get("ts") or 0)
-              print(f"{len(data)} request(s), {len(pending)} pending")
-              for rid, item in pending:
-                  title = (item.get("title") or "").strip() or "إشعار من سلفي"
-                  body = (item.get("body") or "").strip()
-                  if not body:
-                      patch(f"/notify/requests/{rid}", {"status": "empty"})
-                      continue
-                  ok, _ = send("topic:" + TOPIC, title, body, "announcement")
-                  if ok:
-                      patch(f"/notify/requests/{rid}", {"status": "sent", "sentAt": int(time.time() * 1000)})
-                  else:
-                      failed += 1
+              # ١) إشعارات يكتبها المالك من التطبيق (لو القواعد منعت القراءة، منكملش باقي الشغل)
+              try:
+                  # ١) إشعارات يكتبها المالك من التطبيق
+                  data = get("/notify/requests") or {}
+                  pending = [(k, v) for k, v in data.items() if isinstance(v, dict) and v.get("status") == "pending"]
+                  pending.sort(key=lambda kv: kv[1].get("ts") or 0)
+                  print(f"{len(data)} request(s), {len(pending)} pending")
+                  for rid, item in pending:
+                      title = (item.get("title") or "").strip() or "إشعار من سلفي"
+                      body = (item.get("body") or "").strip()
+                      if not body:
+                          patch(f"/notify/requests/{rid}", {"status": "empty"})
+                          continue
+                      ok, _ = send("topic:" + TOPIC, title, body, "announcement")
+                      if ok:
+                          patch(f"/notify/requests/{rid}", {"status": "sent", "sentAt": int(time.time() * 1000)})
+                      else:
+                          failed += 1
 
-              if len(data) > KEEP:
-                  done = sorted([(k, v.get("ts") or 0) for k, v in data.items()
-                                 if isinstance(v, dict) and v.get("status") != "pending"], key=lambda kv: kv[1])
-                  for rid, _ in done[: max(0, len(data) - KEEP)]:
-                      delete(f"/notify/requests/{rid}")
+                  if len(data) > KEEP:
+                      done = sorted([(k, v.get("ts") or 0) for k, v in data.items()
+                                     if isinstance(v, dict) and v.get("status") != "pending"], key=lambda kv: kv[1])
+                      for rid, _ in done[: max(0, len(data) - KEEP)]:
+                          delete(f"/notify/requests/{rid}")
+
+              except Exception as e:
+                  print("announcements skipped:", repr(e)[:120])
 
               # ٢) إشعارات المحادثة: المالك على topic، والعميل على توكنه المحفوظ
               chats = get("/chats") or {}
@@ -189,7 +194,7 @@ jobs:
                       ok, _ = send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text,
                                    "chat_owner", chat_uid=uid, count=unread_shop)
                       if ok:
-                          patch(f"/chats/{uid}/meta", {"pushShop": unread_shop, "pushPanel": unread_shop})
+                          patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
                       else:
                           failed += 1
 
