@@ -62,10 +62,36 @@ jobs:
           sa.refresh(Request())
           fcm_token = sa.token
 
-          # قاعدة البيانات: توكن OAuth من مفتاح الخدمة بصلاحية firebase.database
-          # (الطريقة المجرّبة في v3.1). القواعد فيها مسار المالك، وحساب الخدمة
-          # عنده وصول كامل للقاعدة من غير ما نعتمد على claim الإيميل.
-          db_auth = {"access_token": sa.token}
+          # قاعدة البيانات: توكن مخصص من مفتاح الخدمة ثم ID token من Firebase Auth
+          # (الطريقة المجرّبة اللي نجحت في التشغيل #3). توكن OAuth المباشر بيرجع 401.
+          now = int(time.time())
+          claims = {
+              "iss": info["client_email"],
+              "sub": info["client_email"],
+              "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+              "iat": now,
+              "exp": now + 3600,
+              "uid": OWNER_UID,
+              "email": OWNER_EMAIL,
+              "email_verified": True,
+          }
+
+          def b64(raw):
+              return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+          header = {"alg": "RS256", "typ": "JWT"}
+          signing_input = b64(json.dumps(header).encode()) + "." + b64(json.dumps(claims).encode())
+          key = serialization.load_pem_private_key(info["private_key"].encode(), password=None)
+          signature = key.sign(signing_input.encode(), padding.PKCS1v15(), hashes.SHA256())
+          custom = signing_input + "." + b64(signature)
+          r = requests.post(
+              f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB_API_KEY}",
+              json={"token": custom, "returnSecureToken": True}, timeout=30,
+          )
+          if r.status_code != 200:
+              print("owner sign-in failed", r.status_code, r.text[:300])
+              sys.exit(1)
+          db_auth = {"auth": r.json()["idToken"]}
 
 
           def get(path):
@@ -85,7 +111,7 @@ jobs:
                   "android": {
                       "priority": "HIGH",
                       "notification": {
-                          "channel_id": CHANNEL,
+                          "channel_id": ("salfi_chat_v1" if kind == "chat" else CHANNEL),
                           "icon": "ic_notify",
                           "color": "#EA580C",
                           "sound": "default",
