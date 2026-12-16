@@ -32,11 +32,14 @@ jobs:
           import requests
           from google.auth.transport.requests import Request
           from google.oauth2 import service_account
+          from google.auth import jwt as gjwt
 
           TOPIC = "new_products"
           OWNER_TOPIC = "salfi_owner"
           CHANNEL = "salfi_new_products_v2"
           KEEP = 50
+          OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
+          WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
 
           raw = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
           if not raw:
@@ -46,16 +49,33 @@ jobs:
           db = os.environ["DB_URL"].rstrip("/")
           fcm_url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
 
-          creds = service_account.Credentials.from_service_account_info(
-              info,
-              scopes=[
-                  "https://www.googleapis.com/auth/firebase.database",
-                  "https://www.googleapis.com/auth/firebase.messaging",
-              ],
+          sa = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/firebase.messaging"]
           )
-          creds.refresh(Request())
-          tok = creds.token
-          q = {"access_token": tok}
+          sa.refresh(Request())
+          fcm_token = sa.token
+
+          # قاعدة البيانات بتتكلم بلغة حساب المالك: توكن مخصص من مفتاح الخدمة،
+          # وبعدها ID token من Firebase Auth. كده القواعد بتحمي كل حاجة زي التطبيق بالظبط.
+          now = int(time.time())
+          claims = {
+              "iss": info["client_email"],
+              "sub": info["client_email"],
+              "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+              "iat": now,
+              "exp": now + 3600,
+              "uid": OWNER_UID,
+          }
+          custom = gjwt.encode(sa.signer, claims, algorithm="RS256")
+          r = requests.post(
+              f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB_API_KEY}",
+              json={"token": custom, "returnSecureToken": True}, timeout=30,
+          )
+          if r.status_code != 200:
+              print("owner sign-in failed", r.status_code, r.text[:300])
+              sys.exit(1)
+          tok = r.json()["idToken"]
+          q = {"auth": tok}
 
           def get(path):
               r = requests.get(f"{db}{path}.json", params=q, timeout=30)
@@ -83,7 +103,7 @@ jobs:
                   message["topic"] = target[6:]
               else:
                   message["token"] = target
-              r = requests.post(fcm_url, headers={"Authorization": f"Bearer {tok}"},
+              r = requests.post(fcm_url, headers={"Authorization": f"Bearer {fcm_token}"},
                                 json={"message": message}, timeout=30)
               print(f"push -> {target[:24]} {r.status_code} {r.text[:160]}")
               return r.status_code == 200
