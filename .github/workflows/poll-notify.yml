@@ -99,8 +99,9 @@ jobs:
           tok = r.json()["idToken"]
           # الوصول للقاعدة بحساب الخدمة نفسه (صلاحية admin) بدل توكن مستخدم،
           # عشان قواعد الأمان بقت بتتحقق من بريد المالك والتوكن المخصص مش بيوصله.
-          # Realtime Database REST بياخد توكن OAuth2 في الكويري access_token (صلاحية admin، بتتخطى القواعد)
-          db_headers = {"access_token": sa.token}
+          # القاعدة بتقبل توكن المستخدم في ?auth= والقواعد بقت بتسمح للمالك بالـuid،
+          # فبنستخدم توكن المالك نفسه بدل access_token (اللي القاعدة بترفضه على البيانات).
+          db_headers = {"auth": tok}
 
           def get(path):
               r = requests.get(f"{db}{path}.json", params=db_headers, timeout=30)
