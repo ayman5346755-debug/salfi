@@ -1,0 +1,54 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "chats": {
+      ".read": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
+        "meta": {
+          ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
+          ".validate": "!newData.hasChildren(['lastTs']) || newData.hasChildren(['lastText','lastTs'])",
+          "lastText": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+          "lastTs": { ".validate": "newData.isNumber()" },
+          "name": { ".validate": "newData.isString() && newData.val().length <= 100" },
+          "phone": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "token": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "unreadShop": { ".validate": "newData.isNumber()" },
+          "unreadUser": { ".validate": "newData.isNumber()" },
+          "pushShop": { ".validate": "newData.isNumber()" },
+          "pushUser": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "messages": {
+          "$mid": {
+            ".write": "auth != null && ((auth.uid === $uid && newData.child('from').val() === 'user') || ((auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1') && newData.child('from').val() === 'shop')) && (!data.exists() || data.child('text').val() === newData.child('text').val())",
+            ".validate": "newData.hasChildren(['from','text','ts'])",
+            "from": { ".validate": "newData.isString()" },
+            "text": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "ts": { ".validate": "newData.isNumber()" },
+            "read": { ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')", ".validate": "newData.isBoolean()" },
+            "productName": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "productPrice": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "productImage": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "imageUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "imageW": { ".validate": "newData.isNumber()" },
+            "imageH": { ".validate": "newData.isNumber()" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "locName": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "audioUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "audioMs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 600000" },
+            "videoUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "videoMs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 600000" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "notify": {
+      ".read": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
+      ".write": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')"
+    }
+  }
+}
