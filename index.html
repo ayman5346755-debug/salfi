@@ -1844,8 +1844,10 @@ document.addEventListener("DOMContentLoaded",function(){
   var pendingToken="", tokenBusy=false;
   function writeOwnerToken(tok){
     var uid=gateUid(); if(!uid) return Promise.reject(new Error("no-uid"));
-    return fetch("https://salfi-store-default-rtdb.firebaseio.com/chats/"+uid+"/meta.json?auth="+encodeURIComponent(gateTok),{
-      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tok})
+    // التوكن في عقدة المالك المستقلة، مش جوه عقدة المحادثة (عشان مايعملش محادثة وهمية)
+    return fetch("https://salfi-store-default-rtdb.firebaseio.com/owner/push.json?auth="+encodeURIComponent(gateTok),{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token:tok,uid:uid,ts:Date.now()})
     });
   }
   async function flushToken(){
