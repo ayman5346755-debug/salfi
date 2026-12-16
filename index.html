@@ -1509,6 +1509,26 @@ document.addEventListener("DOMContentLoaded",function(){
     }
   }
 
+  // إشعار اللوحة: لما توصل رسالة جديدة واللوحة مش مفتوحة، نبلّغ التطبيق يشغّل نغمة اللوحة
+  var __lastUnread={};
+  function notifyNewUnread(){
+    try{
+      var api=window.SalfiPanel;
+      if(!api||!api.notifyChat) return;
+      var hidden=(document.visibilityState==='hidden');
+      Object.keys(chats||{}).forEach(function(uid){
+        var m=(chats[uid]||{}).meta||{};
+        var u=Number(m.unreadShop||0);
+        var prev=__lastUnread[uid];
+        if(prev===undefined){ __lastUnread[uid]=u; return; }
+        if(u>prev && hidden){
+          api.notifyChat('رسالة جديدة من '+(m.name||'عميل'), m.lastText||'لديك رسالة جديدة', uid);
+        }
+        __lastUnread[uid]=u;
+      });
+    }catch(e){}
+  }
+
   async function openChat(uid){
     curUid=uid;
     if($("chatListWrap"))$("chatListWrap").hidden=true;
@@ -1541,6 +1561,7 @@ document.addEventListener("DOMContentLoaded",function(){
       chats=data||{};
       setApp();
       renderList();
+      notifyNewUnread();
       if(!listTimer){ listTimer=setInterval(function(){ if(!curUid) loadList(); },15000); }
     }catch(e){
       if(e&&e.auth) setLogin("انتهت الجلسة — سجّل الدخول من جديد");
