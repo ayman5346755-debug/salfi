@@ -2,9 +2,8 @@ name: Send app notifications
 
 # إشعارات فورية تقريبًا: كل ٥ دقايق بيبدأ تشغيل، والتشغيل نفسه بيلف كل ١٠ ثواني لمدة ~٤:٤٠.
 # إشعارات المحادثة للطرفين + إشعارات المالك من شاشة «إرسال إشعار».
+# الجدولة بقت من Cloudflare Worker (salfi-notify) كل دقيقة، والـworkflow بيتشغّل بالـdispatch.
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -46,8 +45,8 @@ jobs:
           KEEP = 50
           OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
           WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
-          RUN_SECONDS = 280      # مدة اللف داخل التشغيل الواحد
-          POLL_EVERY = 10        # كل قد إيه نفحص
+          RUN_SECONDS = 0        # فحص واحد لكل تشغيل (الـWorker بينادي كل دقيقة)
+          POLL_EVERY = 10
 
           raw = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
           if not raw:
