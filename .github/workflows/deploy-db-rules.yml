@@ -10,6 +10,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -19,7 +20,6 @@ jobs:
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           DB_URL: https://salfi-store-default-rtdb.firebaseio.com
-          RULES_JSON: "{\n  \"rules\": {\n    \"owners\": {\n      \".read\": \"auth != null && root.child('owners').child(auth.uid).val() === true\",\n      \".write\": false\n    },\n    \"chats\": {\n      \"$uid\": {\n        \".read\": \"auth != null && (auth.uid === $uid || root.child('owners').child(auth.uid).val() === true)\",\n        \".write\": \"auth != null && (auth.uid === $uid || root.child('owners').child(auth.uid).val() === true)\",\n        \"messages\": {\n          \"$msg\": {\n            \".validate\": \"newData.hasChildren(['from','text','ts'])\",\n            \"from\": {\".validate\": \"newData.val() === 'user' || newData.val() === 'shop'\"},\n            \"text\": {\".validate\": \"newData.isString() && newData.val().length > 0 && newData.val().length <= 1000\"},\n            \"ts\": {\".validate\": \"newData.isNumber()\"}\n          }\n        },\n        \"meta\": {\n          \"unreadShop\": {\".validate\": \"newData.isNumber()\"},\n          \"unreadUser\": {\".validate\": \"newData.isNumber()\"},\n          \"lastText\": {\".validate\": \"newData.isString() && newData.val().length <= 1000\"},\n          \"lastTs\": {\".validate\": \"newData.isNumber()\"},\n          \"name\": {\".validate\": \"newData.isString() && newData.val().length <= 60\"},\n          \"phone\": {\".validate\": \"newData.isString() && newData.val().length <= 20\"},\n          \"token\": {\".validate\": \"newData.isString() && newData.val().length <= 300\"}\n        }\n      }\n    }\n  }\n}"
         run: |
           python3 - <<'PYCODE'
           import json, os, requests
@@ -30,7 +30,7 @@ jobs:
               key, scopes=["https://www.googleapis.com/auth/firebase.database",
                            "https://www.googleapis.com/auth/userinfo.email"])
           creds.refresh(Request())
-          rules = json.loads(os.environ["RULES_JSON"])
+          rules = json.load(open("salfi-database-rules.json", encoding="utf-8"))
           url = os.environ["DB_URL"].rstrip("/") + "/.settings/rules.json"
           r = requests.put(url, params={"access_token": creds.token}, json=rules, timeout=30)
           print(r.status_code, r.text[:600])
