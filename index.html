@@ -150,6 +150,19 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
 </header>
 
 <main>
+  <section class="card" id="gateView">
+    <h3>دخول المحل</h3>
+    <p class="hint">سجّل بحساب المحل على Firebase. تبقى الجلسة محفوظة على هذا المتصفح، ومش هتحتاج تكتب الرقم السري كل مرة.</p>
+    <label>البريد الداخلي</label>
+    <input id="gateEmail" value="218944138868@salfi.store" readonly>
+    <label>الرقم السري</label>
+    <input id="gatePass" type="password" autocomplete="current-password" placeholder="الرقم السري للمحل">
+    <div style="height:12px"></div>
+    <button class="primary" id="gateBtn" style="width:100%;height:46px">دخول</button>
+    <p class="err" id="gateErr"></p>
+    <p class="small-note">نسيت الرقم السري؟ غيّره من صفحة «المحادثات» بعد الدخول، أو من إعدادات Firebase.</p>
+  </section>
+
   <section class="card" id="loginView">
     <h2>دخول</h2>
     <p class="hint">الصق توكن GitHub (classic بـ<b>public_repo</b>، أو fine-grained بـ<b>Contents: Read and write</b> على مستودع سلفي فقط). يُخزَّن التوكن في متصفح جهازك وحده، ولا يُرسل إلى أي مكان غير GitHub.</p>
@@ -887,6 +900,7 @@ function saveAll(){
   }).then(function(){btn.disabled=false;});
 }
 
+window.salfiLogin = function(){ return login(); };
 function login(){
   var token=$("tokenInput").value.trim();
   var repo=$("repoInput").value.trim();
@@ -964,8 +978,9 @@ document.addEventListener("DOMContentLoaded",function(){
   if(saved){
     state.token=saved;state.repo=savedRepo||state.repo;
     $("tokenInput").value=saved;
-    login();
+    // الدخول بالتوكن بيتم بعد بوابة حساب المحل (شوف gateScript)
   }
+  window.salfiPatReady = !!saved;
 });
 })();
 </script>
@@ -1609,6 +1624,72 @@ document.addEventListener("DOMContentLoaded",function(){
   else wire();
 })();
 
+</script>
+
+<script>
+(function(){
+  var FB_KEY="AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w";
+  var OWNER="218944138868@salfi.store";
+  var LS_RT="salfi_owner_refresh";
+  function $(id){return document.getElementById(id);}
+  function err(m){ if($("gateErr")) $("gateErr").textContent=m||""; }
+  function showGate(){ if($("gateView"))$("gateView").hidden=false; if($("loginView"))$("loginView").hidden=true; if($("appView"))$("appView").hidden=true; }
+  function passGate(){
+    if($("gateView"))$("gateView").hidden=true;
+    // التوكن محفوظ؟ نكمل على طول. مش محفوظ؟ نطلب توكن النشر مرة واحدة
+    if(window.salfiPatReady){ window.salfiLogin(); }
+    else { if($("loginView"))$("loginView").hidden=false; }
+  }
+  async function restore(){
+    var rt=localStorage.getItem(LS_RT);
+    if(!rt) return false;
+    try{
+      var r=await fetch("https://securetoken.googleapis.com/v1/token?key="+FB_KEY,{
+        method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(rt)
+      });
+      if(!r.ok){ localStorage.removeItem(LS_RT); return false; }
+      var j=await r.json();
+      if(j.refresh_token) localStorage.setItem(LS_RT,j.refresh_token);
+      return true;
+    }catch(e){ return false; }
+  }
+  async function doLogin(){
+    var pass=($("gatePass")||{}).value||"";
+    err("");
+    if(pass.length<6){ err("اكتب الرقم السري"); return; }
+    var b=$("gateBtn"); if(b){b.disabled=true;b.textContent="جارٍ الدخول…";}
+    try{
+      var r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FB_KEY,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({email:OWNER,password:pass,returnSecureToken:true})
+      });
+      var j=await r.json();
+      if(!r.ok){
+        var code=(j&&j.error&&j.error.message)||"";
+        if(code.indexOf("INVALID_PASSWORD")>=0||code.indexOf("INVALID_LOGIN_CREDENTIALS")>=0||code.indexOf("EMAIL_NOT_FOUND")>=0) err("الرقم السري غير صحيح");
+        else if(code.indexOf("TOO_MANY_ATTEMPTS")>=0) err("محاولات كثيرة — انتظر قليلًا ثم حاول");
+        else err("تعذّر الدخول: "+code);
+        return;
+      }
+      localStorage.setItem(LS_RT,j.refreshToken);
+      if($("gatePass"))$("gatePass").value="";
+      passGate();
+    }catch(e){
+      err("تعذّر الاتصال بالإنترنت");
+    }finally{
+      if(b){b.disabled=false;b.textContent="دخول";}
+    }
+  }
+  function start(){
+    if(!$("gateView")) return;
+    if($("gateBtn"))$("gateBtn").addEventListener("click",doLogin);
+    if($("gatePass"))$("gatePass").addEventListener("keydown",function(e){ if(e.key==="Enter") doLogin(); });
+    restore().then(function(ok){ if(ok) passGate(); else showGate(); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
 </script>
 </body>
 </html>
