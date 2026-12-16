@@ -145,12 +145,14 @@ jobs:
                   print(f"topic_subs({topic}) error {repr(e)[:100]}")
               return None
 
-          def send(target, title, body, kind, chat_uid=None, count=None):
+          def send(target, title, body, kind, chat_uid=None, count=None, msg_id=None):
               """kind: chat | announcement — بيحدد القناة والبيانات اللي التطبيق بيقراها"""
               is_chat = kind in ("chat", "chat_owner")
               data = {"kind": kind}
               if is_chat and chat_uid:
                   data["chat_uid"] = chat_uid
+              if msg_id:
+                  data["msg_id"] = str(msg_id)
               # click_action: من غيره أندرويد بيفتح التطبيق ومش بيبعت chat_uid للأكتيفيتي
               click_action = ("ly.salfi.panel.OPEN_CHAT" if kind == "chat_owner"
                               else ("ly.salfi.store.OPEN_CHAT" if is_chat else "ly.salfi.store.OPEN_APP"))
@@ -163,6 +165,11 @@ jobs:
               # مفيش "sound": "default" — عشان كل قناة تشتغل بصوتها المضبوط في التطبيق
               if count is not None and count > 0:
                   notif["notification_count"] = int(count)
+              # tag = معرّف الرسالة: إشعار واحد لكل رسالة، ولو اتكرر يستبدل نفسه
+              if chat_uid:
+                  notif["tag"] = "chat_" + str(chat_uid)
+              elif msg_id:
+                  notif["tag"] = str(msg_id)
               message = {
                   "notification": {"title": title, "body": body},
                   "data": data,
@@ -234,12 +241,27 @@ jobs:
               chats = get("/chats") or {}
               for uid, node in chats.items():
                   meta = (node or {}).get("meta") or {}
-                  last_text = meta.get("lastText") or "لديك رسالة جديدة"
+                  # آخر رسالة: منها نعرف مين صاحبها ونصها ومعرّفها (tag)
+                  msgs = (node or {}).get("messages") or {}
+                  last_mid, last_from, last_body, last_ts = None, "", "", -1
+                  if isinstance(msgs, dict):
+                      for mid, m in msgs.items():
+                          if not isinstance(m, dict):
+                              continue
+                          ts = as_int(m.get("ts"))
+                          if ts >= last_ts:
+                              last_ts, last_mid = ts, mid
+                              last_from = (m.get("from") or "").strip()
+                              last_body = (m.get("text") or "").strip()
+                  last_text = last_body or (meta.get("lastText") or "") or "لديك رسالة جديدة"
 
                   unread_shop = as_int(meta.get("unreadShop"))
                   pushed_shop = as_int(meta.get("pushShop"))
-                  if unread_shop > pushed_shop:
-                      name = meta.get("name") or "عميل"
+                  # صاحب الرسالة ماياخدش إشعار برسالته: رسالة from=shop معناها إن الرد من المتجر
+                  # (مالك)، ورسالة from=user معناها إنها من العميل — وكذلك عقدة المالك نفسها
+                  owner_should_get = (last_from == "user") and (uid != OWNER_UID)
+                  if unread_shop > pushed_shop and owner_should_get:
+                      name = (meta.get("name") or "").strip() or "عميل"
                       # نحجز العدّاد قبل الإرسال: لو الحجز فشل مرتين، منبعتش خالص
                       # (منع تكرار نفس الإشعار كل دقيقة لما الكتابة على القاعدة تفشل)
                       claimed = False
@@ -255,8 +277,25 @@ jobs:
                           failed += 1
                           print(f"skip owner push uid={uid}: تعذّر تسجيل pushShop")
                       else:
-                          ok, _ = send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text,
-                                       "chat_owner", chat_uid=uid, count=unread_shop)
+                              # توكن جهاز المالك من /owner/push، ولو مش موجود أو ميت نرجع للـtopic
+                          owner_token = ""
+                          try:
+                              op = get("/owner/push") or {}
+                              owner_token = (op.get("token") or "").strip() if isinstance(op, dict) else ""
+                          except Exception as e:
+                              print("owner token read failed:", repr(e)[:100])
+                          target = owner_token or ("topic:" + OWNER_TOPIC)
+                          ok, dead = send(target, f"رسالة جديدة من {name}", last_text,
+                                          "chat_owner", chat_uid=uid, count=unread_shop, msg_id=last_mid)
+                          if not ok and owner_token:
+                              # التوكن ميت: نمسحه ونبعت على التوبيك
+                              print(f"owner token dead ({uid[:8]}): fallback to topic")
+                              try:
+                                  patch("/owner/push", {"token": None})
+                              except Exception as e:
+                                  print("owner token delete failed:", repr(e)[:100])
+                              ok, _ = send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text,
+                                           "chat_owner", chat_uid=uid, count=unread_shop, msg_id=last_mid)
                           if not ok:
                               failed += 1
                               # الإرسال فشل: نرجّع العدّاد عشان تتجرّب المرة الجاية (مرة واحدة بس)
@@ -268,7 +307,8 @@ jobs:
                   unread_user = as_int(meta.get("unreadUser"))
                   pushed_user = as_int(meta.get("pushUser"))
                   user_token = meta.get("token")
-                  if unread_user > pushed_user and user_token:
+                  customer_should_get = (last_from == "shop")
+                  if unread_user > pushed_user and user_token and customer_should_get:
                       claimed = False
                       for attempt in range(2):
                           try:
@@ -283,7 +323,7 @@ jobs:
                           print(f"skip user push uid={uid}: تعذّر تسجيل pushUser")
                           continue
                       ok, dead = send(user_token, "رد جديد من سلفي", last_text,
-                                      "chat", chat_uid=uid, count=unread_user)
+                                      "chat", chat_uid=uid, count=unread_user, msg_id=last_mid)
                       if ok:
                           pass
                       else:
