@@ -55,3 +55,4 @@ jobs:
           if isinstance(own, dict):
               om = own.get("meta") or {}
               print("owner-token-len:", len(om.get("token") or ""), "keys:", sorted(om.keys()))
+          PYCODE
