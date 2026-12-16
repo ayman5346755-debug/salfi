@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install deps
-        run: pip install --quiet google-auth requests
+        run: pip install --quiet google-auth requests cryptography
       - name: Poll the database and send
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
@@ -40,7 +40,8 @@ jobs:
           OWNER_TOPIC = "salfi_owner"
           CHANNEL = "salfi_new_products_v2"
           KEEP = 50
-          OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
+          OWNER_UID = "cnZIPRbtGMhPpLNECh9G04G1YD02"
+          OWNER_EMAIL = "218944138868@salfi.store"
           WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
 
           raw = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
@@ -52,52 +53,35 @@ jobs:
           fcm_url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
 
           sa = service_account.Credentials.from_service_account_info(
-              info, scopes=["https://www.googleapis.com/auth/firebase.messaging"]
+              info,
+              scopes=[
+                  "https://www.googleapis.com/auth/firebase.messaging",
+                  "https://www.googleapis.com/auth/firebase.database",
+              ],
           )
           sa.refresh(Request())
           fcm_token = sa.token
 
-          # قاعدة البيانات بتتكلم بلغة حساب المالك: توكن مخصص من مفتاح الخدمة،
-          # وبعدها ID token من Firebase Auth. كده القواعد بتحمي كل حاجة زي التطبيق بالظبط.
-          now = int(time.time())
-          claims = {
-              "iss": info["client_email"],
-              "sub": info["client_email"],
-              "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
-              "iat": now,
-              "exp": now + 3600,
-              "uid": OWNER_UID,
-          }
-          def b64(raw):
-              return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          # قاعدة البيانات: توكن OAuth من مفتاح الخدمة بصلاحية firebase.database
+          # (الطريقة المجرّبة في v3.1). القواعد فيها مسار المالك، وحساب الخدمة
+          # عنده وصول كامل للقاعدة من غير ما نعتمد على claim الإيميل.
+          headers = {"Authorization": f"Bearer {sa.token}"}
 
-          header = {"alg": "RS256", "typ": "JWT"}
-          signing_input = b64(json.dumps(header).encode()) + "." + b64(json.dumps(claims).encode())
-          key = serialization.load_pem_private_key(info["private_key"].encode(), password=None)
-          signature = key.sign(signing_input.encode(), padding.PKCS1v15(), hashes.SHA256())
-          custom = signing_input + "." + b64(signature)
-          r = requests.post(
-              f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB_API_KEY}",
-              json={"token": custom, "returnSecureToken": True}, timeout=30,
-          )
-          if r.status_code != 200:
-              print("owner sign-in failed", r.status_code, r.text[:300])
-              sys.exit(1)
-          tok = r.json()["idToken"]
-          q = {"auth": tok}
 
           def get(path):
-              r = requests.get(f"{db}{path}.json", params=q, timeout=30)
+              r = requests.get(f"{db}{path}.json", headers=headers, timeout=30)
               r.raise_for_status()
               return r.json()
 
           def patch(path, body):
-              requests.patch(f"{db}{path}.json", params=q, json=body, timeout=30)
+              r = requests.patch(f"{db}{path}.json", headers=headers, json=body, timeout=30)
+              r.raise_for_status()
+              return r.status_code in (200, 204)
 
-          def send(target, title, body, kind):
+          def send(target, title, body, kind, chat_uid=""):
               message = {
                   "notification": {"title": title, "body": body},
-                  "data": {"product_id": "", "kind": kind},
+                  "data": {"product_id": "", "kind": kind, "chat_uid": chat_uid},
                   "android": {
                       "priority": "HIGH",
                       "notification": {
@@ -139,7 +123,7 @@ jobs:
               done = sorted([(k, v.get("ts") or 0) for k, v in data.items()
                              if isinstance(v, dict) and v.get("status") != "pending"], key=lambda kv: kv[1])
               for rid, _ in done[: max(0, len(data) - KEEP)]:
-                  requests.delete(f"{db}/notify/requests/{rid}.json", params=q, timeout=30)
+                  requests.delete(f"{db}/notify/requests/{rid}.json", headers=headers, timeout=30)
 
           # ٢) إشعارات المحادثة: المالك على topic، والعميل على توكنه المحفوظ
           chats = get("/chats") or {}
@@ -151,7 +135,7 @@ jobs:
               pushed_shop = int(meta.get("pushShop") or 0)
               if unread_shop > pushed_shop:
                   name = meta.get("name") or "عميل"
-                  if send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text, "chat"):
+                  if send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text, "chat", uid):
                       patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
                   else:
                       failed += 1
@@ -160,7 +144,7 @@ jobs:
               pushed_user = int(meta.get("pushUser") or 0)
               user_token = meta.get("token")
               if unread_user > pushed_user and user_token:
-                  if send(user_token, "رد جديد من سلفي", last_text, "chat"):
+                  if send(user_token, "رد جديد من سلفي", last_text, "chat", uid):
                       patch(f"/chats/{uid}/meta", {"pushUser": unread_user})
                   else:
                       failed += 1
