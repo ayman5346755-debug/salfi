@@ -98,18 +98,19 @@ jobs:
           tok = r.json()["idToken"]
           # الوصول للقاعدة بحساب الخدمة نفسه (صلاحية admin) بدل توكن مستخدم،
           # عشان قواعد الأمان بقت بتتحقق من بريد المالك والتوكن المخصص مش بيوصله.
-          db_headers = {"Authorization": f"Bearer {sa.token}"}
+          # Realtime Database REST بياخد توكن OAuth2 في الكويري access_token (صلاحية admin، بتتخطى القواعد)
+          db_headers = {"access_token": sa.token}
 
           def get(path):
-              r = requests.get(f"{db}{path}.json", headers=db_headers, timeout=30)
+              r = requests.get(f"{db}{path}.json", params=db_headers, timeout=30)
               r.raise_for_status()
               return r.json()
 
           def patch(path, body):
-              requests.patch(f"{db}{path}.json", headers=db_headers, json=body, timeout=30)
+              requests.patch(f"{db}{path}.json", params=db_headers, json=body, timeout=30)
 
           def delete(path):
-              requests.delete(f"{db}{path}.json", headers=db_headers, timeout=30)
+              requests.delete(f"{db}{path}.json", params=db_headers, timeout=30)
 
           def send(target, title, body, kind, chat_uid=None, count=None):
               """kind: chat | announcement — بيحدد القناة والبيانات اللي التطبيق بيقراها"""
