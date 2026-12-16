@@ -172,6 +172,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         <button class="navitem" data-nav="banner"><span>★</span> البانر</button>
         <button class="navitem" data-nav="settings"><span>⚙</span> الإعدادات</button>
         <button class="navitem" data-nav="preview"><span>◉</span> معاينة</button>
+        <button class="navitem" data-nav="chats"><span>💬</span> المحادثات</button>
         <button class="navitem" data-nav="notify"><span>✉</span> ابعت إشعار</button>
         <div class="side-foot">
           <button class="plain" id="backBtn" style="width:100%">↩ رجوع</button>
@@ -256,6 +257,63 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
       <p class="hint">هذه معاينة حية لشكل الكتالوج في التطبيق (قبل الحفظ).</p>
       <div class="chips" id="previewChips"></div>
       <div class="grid" id="previewGrid"></div>
+    </div>
+
+
+    <div id="chatsTab" hidden>
+      <div class="card" id="chatLogin">
+        <h3>دخول المحادثات</h3>
+        <p class="hint">سجّل بحساب المحل مرة واحدة فقط، وتبقى الجلسة محفوظة على هذا المتصفح.</p>
+        <label>البريد الداخلي</label>
+        <input id="chatEmail" value="218944138868@salfi.store" readonly>
+        <label>الرقم السري</label>
+        <input id="chatPass" type="password" autocomplete="current-password" placeholder="الرقم السري للمحل">
+        <div style="height:12px"></div>
+        <button class="primary" id="chatLoginBtn" style="width:100%;height:46px">دخول</button>
+        <p class="err" id="chatLoginErr"></p>
+      </div>
+
+      <div id="chatApp" hidden>
+        <div id="chatListWrap">
+          <div class="controls" style="margin-bottom:10px">
+            <input id="chatSearch" placeholder="ابحث بالاسم أو الرقم…">
+            <button class="mini" id="chatRefresh" style="height:44px;padding:0 16px">تحديث</button>
+          </div>
+          <div id="chatList"></div>
+          <p class="small-note" id="chatListNote"></p>
+        </div>
+
+        <div id="chatThread" hidden>
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div>
+              <b id="threadName">محادثة</b>
+              <p class="small-note" id="threadSub" style="margin:2px 0 0"></p>
+            </div>
+            <button class="mini" id="threadBack">↩ رجوع</button>
+          </div>
+          <div id="chatMsgs" style="max-height:52vh;overflow:auto;padding:6px 2px;display:flex;flex-direction:column;gap:8px"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+            <input id="chatReply" placeholder="اكتب ردك…" style="flex:1">
+            <button class="amber" id="chatSendBtn" style="height:46px;padding:0 20px;border-radius:12px;font-weight:800">إرسال</button>
+          </div>
+          <p class="err" id="chatSendErr"></p>
+        </div>
+      </div>
+
+      <div class="card" id="chatPassCard" hidden>
+        <h3>تغيير الرقم السري</h3>
+        <label>الرقم السري الحالي</label>
+        <input id="passOld" type="password" autocomplete="current-password">
+        <label>الرقم السري الجديد</label>
+        <input id="passNew" type="password" autocomplete="new-password" placeholder="ثماني خانات على الأقل">
+        <label>تأكيد الرقم الجديد</label>
+        <input id="passNew2" type="password" autocomplete="new-password">
+        <div style="height:10px"></div>
+        <button class="amber" id="passBtn" style="width:100%;height:44px;border-radius:12px;font-weight:800">حفظ الرقم السري</button>
+        <p class="err" id="passErr"></p>
+        <p class="small-note" id="passOk" style="color:var(--ok)"></p>
+        <button class="mini" id="chatLogout" style="margin-top:10px">خروج من المحادثات</button>
+      </div>
     </div>
 
     <div id="notifyTab" hidden>
@@ -863,7 +921,7 @@ function logout(){
 }
 
 function switchTab(name){
-  ["products","categories","preview"].forEach(function(t){
+  ["products","categories","preview","banner","settings","chats","notify"].forEach(function(t){
     $(t+"Tab").hidden=(t!==name);
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
@@ -973,7 +1031,7 @@ document.addEventListener("DOMContentLoaded",function(){
   var putFile=window.putFile, getFile=window.getFile, ghFetch=window.ghFetch,
       svcGet=window.svcGet, usingService=window.usingService, svcUrl=window.svcUrl,
       errFor=window.errFor, utf8ToB64=window.utf8ToB64;
-  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة",notify:"ابعت إشعار"};
+  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة",chats:"المحادثات",notify:"ابعت إشعار"};
 
   function paintStats(){
     try{
@@ -1116,7 +1174,7 @@ document.addEventListener("DOMContentLoaded",function(){
       b.addEventListener("click",function(){
         var n=b.getAttribute("data-nav");
         document.querySelectorAll(".navitem").forEach(function(x){x.classList.toggle("active",x===b);});
-        ["products","categories","banner","settings","preview","notify"].forEach(function(t){
+        ["products","categories","banner","settings","preview","chats","notify"].forEach(function(t){
           var el=$(t+"Tab"); if(el) el.hidden=(t!==n);
         });
         if($("pageTitle"))$("pageTitle").textContent=titles[n]||"";
@@ -1203,6 +1261,350 @@ document.addEventListener("DOMContentLoaded",function(){
     setTimeout(function(){paintStats();paintCatFilter();fillForms();},2500);
   });
 })();
+</script>
+<script>
+(function(){
+  var FB_KEY="AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w";
+  var DB="https://salfi-store-default-rtdb.firebaseio.com";
+  var OWNER="218944138868@salfi.store";
+  var LS_RT="salfi_owner_refresh";
+  var idToken="", tokExp=0, chats={}, curUid="", listTimer=null, threadTimer=null;
+
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
+  function pad(n){return (n<10?"0":"")+n;}
+  function fmt(ts){
+    if(!ts) return "";
+    var d=new Date(Number(ts)), now=new Date();
+    var same=d.toDateString()===now.toDateString();
+    var t=pad(d.getHours())+":"+pad(d.getMinutes());
+    if(same) return t;
+    return d.getDate()+"/"+(d.getMonth()+1)+" — "+t;
+  }
+  function mapErr(code){
+    code=String(code||"");
+    if(code.indexOf("INVALID_PASSWORD")>=0||code.indexOf("INVALID_LOGIN_CREDENTIALS")>=0||code.indexOf("EMAIL_NOT_FOUND")>=0) return "الرقم السري غير صحيح";
+    if(code.indexOf("TOO_MANY_ATTEMPTS")>=0) return "محاولات كثيرة — انتظر قليلًا ثم حاول";
+    if(code.indexOf("WEAK_PASSWORD")>=0) return "الرقم السري الجديد ضعيف — ثماني خانات على الأقل";
+    if(code.indexOf("NETWORK")>=0||code.indexOf("Failed to fetch")>=0) return "تعذّر الاتصال بالإنترنت";
+    return "تعذّر إتمام العملية: "+code;
+  }
+  function setLogin(msg){
+    if($("chatLogin"))$("chatLogin").hidden=false;
+    if($("chatApp"))$("chatApp").hidden=true;
+    if($("chatPassCard"))$("chatPassCard").hidden=true;
+    if($("chatLoginErr"))$("chatLoginErr").textContent=msg||"";
+  }
+  function setApp(){
+    if($("chatLogin"))$("chatLogin").hidden=true;
+    if($("chatApp"))$("chatApp").hidden=false;
+    if($("chatPassCard"))$("chatPassCard").hidden=false;
+    if($("chatLoginErr"))$("chatLoginErr").textContent="";
+  }
+
+  async function signIn(pass){
+    var r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FB_KEY,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:OWNER,password:pass,returnSecureToken:true})
+    });
+    var j=await r.json();
+    if(!r.ok) throw new Error(mapErr(j&&j.error&&j.error.message));
+    idToken=j.idToken;
+    tokExp=Date.now()+(parseInt(j.expiresIn,10)-90)*1000;
+    if(j.refreshToken) localStorage.setItem(LS_RT,j.refreshToken);
+    return j;
+  }
+  async function refreshToken(){
+    var rt=localStorage.getItem(LS_RT);
+    if(!rt) return false;
+    try{
+      var r=await fetch("https://securetoken.googleapis.com/v1/token?key="+FB_KEY,{
+        method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(rt)
+      });
+      if(!r.ok){ localStorage.removeItem(LS_RT); return false; }
+      var j=await r.json();
+      idToken=j.id_token;
+      tokExp=Date.now()+(parseInt(j.expires_in,10)-90)*1000;
+      if(j.refresh_token) localStorage.setItem(LS_RT,j.refresh_token);
+      return true;
+    }catch(e){ return false; }
+  }
+  async function ensure(){
+    if(idToken && Date.now()<tokExp) return true;
+    var ok=await refreshToken();
+    if(!ok) throw {auth:true};
+    return true;
+  }
+  function dbUrl(p){ return DB+p+".json?auth="+encodeURIComponent(idToken); }
+  async function dbGet(p){
+    await ensure();
+    var r=await fetch(dbUrl(p));
+    if(r.status===401||r.status===403) throw {auth:true};
+    if(!r.ok) throw new Error("تعذّر تحميل المحادثات ("+r.status+")");
+    return await r.json();
+  }
+  async function dbWrite(p,v,method){
+    await ensure();
+    var r=await fetch(dbUrl(p),{method:method||"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
+    if(r.status===401||r.status===403) throw {auth:true};
+    if(!r.ok){ var t=""; try{t=await r.text();}catch(e){} throw new Error("تعذّر الحفظ ("+r.status+") "+t); }
+    try{ return await r.json(); }catch(e){ return null; }
+  }
+
+  function chatArray(){
+    var arr=[];
+    Object.keys(chats||{}).forEach(function(uid){
+      var c=chats[uid]||{}, m=c.meta||{}, msgs=c.messages||{};
+      var lastObj=null,lastTs=Number(m.lastTs||0);
+      Object.keys(msgs).forEach(function(k){
+        var x=msgs[k]||{};
+        if(!lastObj||Number(x.ts||0)>Number(lastObj.ts||0)) lastObj=x;
+        if(Number(x.ts||0)>lastTs) lastTs=Number(x.ts||0);
+      });
+      var preview=m.lastText||"";
+      if(!preview&&lastObj){
+        if(lastObj.text) preview=lastObj.text;
+        else if(lastObj.imageUrl) preview="[صورة]";
+        else if(lastObj.lat) preview="[موقع]";
+        else preview="[رسالة]";
+      }
+      arr.push({
+        uid:uid,
+        name:(m.name||"").trim()||"زائر",
+        phone:(m.phone||"").trim(),
+        preview:preview,
+        lastTs:lastTs,
+        unread:Number(m.unreadShop||0)
+      });
+    });
+    arr.sort(function(a,b){ return b.lastTs-a.lastTs; });
+    return arr;
+  }
+
+  function renderList(){
+    var box=$("chatList"); if(!box) return;
+    var q=($("chatSearch").value||"").trim().toLowerCase();
+    var arr=chatArray().filter(function(c){
+      if(!q) return true;
+      return (c.name+" "+c.phone+" "+c.preview).toLowerCase().indexOf(q)>=0;
+    });
+    var totalUnread=chatArray().reduce(function(n,c){return n+(c.unread>0?c.unread:0);},0);
+    if(!arr.length){
+      box.innerHTML='<p class="hint">لا توجد محادثات بعد.</p>';
+    }else{
+      box.innerHTML=arr.map(function(c){
+        var badge=c.unread>0?'<span style="background:var(--amber);color:#fff;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:800">'+c.unread+'</span>':'';
+        return '<div class="row" data-uid="'+esc(c.uid)+'" style="cursor:pointer;align-items:center;justify-content:space-between">'+
+          '<div style="min-width:0;flex:1">'+
+            '<div style="display:flex;gap:8px;align-items:center">'+
+              '<b style="font-size:14px">'+esc(c.name)+'</b>'+
+              (c.phone?'<span class="small-note" style="margin:0">'+esc(c.phone)+'</span>':'')+
+            '</div>'+
+            '<p class="small-note" style="margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.preview||"لا رسائل")+'</p>'+
+          '</div>'+
+          '<div style="text-align:end;flex:none;display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+
+            '<span class="small-note" style="margin:0">'+esc(fmt(c.lastTs))+'</span>'+badge+
+          '</div>'+
+        '</div>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll("[data-uid]"),function(el){
+        el.addEventListener("click",function(){ openChat(el.getAttribute("data-uid")); });
+      });
+    }
+    if($("chatListNote"))$("chatListNote").textContent = arr.length+" محادثة"+(totalUnread?" — "+totalUnread+" رسالة غير مقروءة":"");
+    var navBtn=document.querySelector('.navitem[data-nav="chats"]');
+    if(navBtn){
+      navBtn.innerHTML='<span>💬</span> المحادثات'+(totalUnread?' <b style="background:var(--amber);color:#fff;border-radius:20px;padding:1px 8px;font-size:11px">'+totalUnread+'</b>':'');
+    }
+  }
+
+  function bubble(x){
+    var mine=(x.from==="shop");
+    var bg=mine?"linear-gradient(135deg,#EA580C,#F97316)":"#fff";
+    var fg=mine?"#fff":"var(--text)";
+    var border=mine?"none":"1px solid var(--line)";
+    var align=mine?"flex-end":"flex-start";
+    var parts=[];
+    if(x.productName){
+      parts.push('<div style="font-size:11.5px;opacity:.85;margin-bottom:4px">طلب: '+esc(x.productName)+(x.productPrice?' — '+esc(x.productPrice):'')+'</div>');
+    }
+    if(x.imageUrl){
+      parts.push('<img src="'+esc(x.imageUrl)+'" style="max-width:100%;border-radius:12px;display:block;margin-bottom:4px" loading="lazy" alt="">');
+    }
+    if(x.lat&&x.lng){
+      var ll=esc(x.lat)+","+esc(x.lng);
+      parts.push('<a href="https://www.google.com/maps?q='+ll+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">📍 '+(x.locName?esc(x.locName):"موقع العميل")+'</a>');
+    }
+    if(x.text) parts.push('<div style="white-space:pre-wrap;line-height:1.6">'+esc(x.text)+'</div>');
+    parts.push('<div style="font-size:10.5px;opacity:.75;margin-top:4px;text-align:end">'+esc(fmt(x.ts))+(mine?(x.read?' ✓✓':' ✓'):'')+'</div>');
+    return '<div style="align-self:'+align+';max-width:82%;background:'+bg+';color:'+fg+';border:'+border+';border-radius:16px;padding:9px 12px;box-shadow:0 1px 4px rgba(234,88,12,.06)">'+parts.join('')+'</div>';
+  }
+
+  function renderThread(uid){
+    var c=chats[uid]||{}, m=c.meta||{}, msgs=c.messages||{};
+    var list=Object.keys(msgs).map(function(k){ var x=msgs[k]||{}; x._k=k; return x; });
+    list.sort(function(a,b){ return Number(a.ts||0)-Number(b.ts||0); });
+    if($("threadName"))$("threadName").textContent=(m.name||"").trim()||"زائر";
+    if($("threadSub"))$("threadSub").textContent=[(m.phone||"").trim(), (list.length+" رسالة")].filter(Boolean).join(" — ");
+    var box=$("chatMsgs"); if(!box) return;
+    box.innerHTML=list.length?list.map(bubble).join(''):'<p class="hint">لا رسائل في هذه المحادثة.</p>';
+    box.scrollTop=box.scrollHeight;
+  }
+
+  async function markRead(uid){
+    var c=chats[uid]||{}, m=c.meta||{};
+    if(Number(m.unreadShop||0)!==0){
+      try{ await dbWrite("/chats/"+uid+"/meta/unreadShop",0,"PUT"); }catch(e){}
+      if(chats[uid]&&chats[uid].meta) chats[uid].meta.unreadShop=0;
+    }
+  }
+
+  async function openChat(uid){
+    curUid=uid;
+    if($("chatListWrap"))$("chatListWrap").hidden=true;
+    if($("chatThread"))$("chatThread").hidden=false;
+    if($("chatSendErr"))$("chatSendErr").textContent="";
+    if($("chatReply"))$("chatReply").value="";
+    renderThread(uid);
+    await markRead(uid);
+    renderList();
+    if(threadTimer) clearInterval(threadTimer);
+    threadTimer=setInterval(async function(){
+      if(!curUid) return;
+      try{
+        var data=await dbGet("/chats/"+curUid);
+        if(data){ chats[curUid]=data; renderThread(curUid); await markRead(curUid); }
+      }catch(e){}
+    },10000);
+  }
+  function closeThread(){
+    curUid="";
+    if(threadTimer){ clearInterval(threadTimer); threadTimer=null; }
+    if($("chatThread"))$("chatThread").hidden=true;
+    if($("chatListWrap"))$("chatListWrap").hidden=false;
+    renderList();
+  }
+
+  async function loadList(){
+    try{
+      var data=await dbGet("/chats");
+      chats=data||{};
+      setApp();
+      renderList();
+      if(!listTimer){ listTimer=setInterval(function(){ if(!curUid) loadList(); },15000); }
+    }catch(e){
+      if(e&&e.auth) setLogin("انتهت الجلسة — سجّل الدخول من جديد");
+      else setLogin((e&&e.message)||"تعذّر تحميل المحادثات");
+    }
+  }
+
+  async function doLogin(){
+    var pass=($("chatPass")||{}).value||"";
+    var err=$("chatLoginErr"); if(err)err.textContent="";
+    if(pass.length<6){ if(err)err.textContent="اكتب الرقم السري"; return; }
+    var btn=$("chatLoginBtn"); if(btn){btn.disabled=true;btn.textContent="جارٍ الدخول…";}
+    try{
+      await signIn(pass);
+      if($("chatPass"))$("chatPass").value="";
+      await loadList();
+    }catch(e){
+      if(err)err.textContent=(e&&e.message)||"تعذّر الدخول";
+    }finally{
+      if(btn){btn.disabled=false;btn.textContent="دخول";}
+    }
+  }
+
+  async function sendReply(){
+    var text=($("chatReply")||{}).value||"";
+    text=text.trim();
+    var err=$("chatSendErr"); if(err)err.textContent="";
+    if(!text) return;
+    if(!curUid) return;
+    var btn=$("chatSendBtn"); if(btn){btn.disabled=true;}
+    try{
+      var now=Date.now();
+      var key="shop"+now;
+      await dbWrite("/chats/"+curUid+"/messages/"+key,{from:"shop",text:text,ts:now,read:false},"PUT");
+      var m=(chats[curUid]&&chats[curUid].meta)||{};
+      var patch={lastText:text,lastTs:now,unreadShop:0,unreadUser:Number(m.unreadUser||0)+1};
+      if(m.name) patch.name=m.name;
+      if(m.phone) patch.phone=m.phone;
+      await dbWrite("/chats/"+curUid+"/meta",patch,"PATCH");
+      if($("chatReply"))$("chatReply").value="";
+      var fresh=await dbGet("/chats/"+curUid);
+      if(fresh) chats[curUid]=fresh;
+      renderThread(curUid);
+    }catch(e){
+      if(e&&e.auth) setLogin("انتهت الجلسة — سجّل الدخول من جديد");
+      else if(err) err.textContent=(e&&e.message)||"تعذّر إرسال الرد";
+    }finally{
+      if(btn){btn.disabled=false;}
+    }
+  }
+
+  async function changePass(){
+    var o=($("passOld")||{}).value||"", n=($("passNew")||{}).value||"", n2=($("passNew2")||{}).value||"";
+    var err=$("passErr"), ok=$("passOk");
+    if(err)err.textContent=""; if(ok)ok.textContent="";
+    if(o.length<6){ if(err)err.textContent="اكتب الرقم السري الحالي"; return; }
+    if(n.length<8){ if(err)err.textContent="الرقم السري الجديد لا يقل عن ثماني خانات"; return; }
+    if(n!==n2){ if(err)err.textContent="الرقم الجديد وتأكيده غير متطابقين"; return; }
+    var btn=$("passBtn"); if(btn){btn.disabled=true;btn.textContent="جارٍ الحفظ…";}
+    try{
+      await signIn(o);
+      var r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key="+FB_KEY,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({idToken:idToken,password:n,returnSecureToken:true})
+      });
+      var j=await r.json();
+      if(!r.ok) throw new Error(mapErr(j&&j.error&&j.error.message));
+      if(j.idToken) idToken=j.idToken;
+      if(j.refreshToken) localStorage.setItem(LS_RT,j.refreshToken);
+      if(ok)ok.textContent="تم تغيير الرقم السري. استخدم الجديد من الآن.";
+      if($("passOld"))$("passOld").value="";
+      if($("passNew"))$("passNew").value="";
+      if($("passNew2"))$("passNew2").value="";
+    }catch(e){
+      if(err)err.textContent=(e&&e.message)||"تعذّر تغيير الرقم السري";
+    }finally{
+      if(btn){btn.disabled=false;btn.textContent="حفظ الرقم السري";}
+    }
+  }
+
+  function logoutChats(){
+    localStorage.removeItem(LS_RT);
+    idToken=""; tokExp=0; chats={}; curUid="";
+    if(listTimer){clearInterval(listTimer);listTimer=null;}
+    if(threadTimer){clearInterval(threadTimer);threadTimer=null;}
+    if($("chatThread"))$("chatThread").hidden=true;
+    if($("chatListWrap"))$("chatListWrap").hidden=false;
+    setLogin("تم الخروج");
+  }
+
+  function wire(){
+    if(!$("chatsTab")) return;
+    if($("chatLoginBtn"))$("chatLoginBtn").addEventListener("click",doLogin);
+    if($("chatPass"))$("chatPass").addEventListener("keydown",function(e){ if(e.key==="Enter") doLogin(); });
+    if($("chatRefresh"))$("chatRefresh").addEventListener("click",loadList);
+    if($("chatSearch"))$("chatSearch").addEventListener("input",renderList);
+    if($("threadBack"))$("threadBack").addEventListener("click",closeThread);
+    if($("chatSendBtn"))$("chatSendBtn").addEventListener("click",sendReply);
+    if($("chatReply"))$("chatReply").addEventListener("keydown",function(e){ if(e.key==="Enter") sendReply(); });
+    if($("passBtn"))$("passBtn").addEventListener("click",changePass);
+    if($("chatLogout"))$("chatLogout").addEventListener("click",logoutChats);
+    // استرجاع الجلسة المحفوظة أول ما يفتح تبويب المحادثات
+    var nav=document.querySelector('.navitem[data-nav="chats"]');
+    if(nav) nav.addEventListener("click",function(){
+      if(idToken){ loadList(); return; }
+      refreshToken().then(function(ok){ if(ok) loadList(); else setLogin(""); });
+    });
+    refreshToken().then(function(ok){ if(ok) loadList(); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",wire);
+  else wire();
+})();
+
 </script>
 </body>
 </html>
