@@ -186,6 +186,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         <button class="navitem" data-nav="settings"><span>⚙</span> الإعدادات</button>
         <button class="navitem" data-nav="preview"><span>◉</span> معاينة</button>
         <button class="navitem" data-nav="chats"><span>💬</span> المحادثات</button>
+        <button class="navitem" data-nav="account"><span>👤</span> حسابي</button>
         <button class="navitem" data-nav="notify"><span>✉</span> ابعت إشعار</button>
         <div class="side-foot">
           <button class="plain" id="backBtn" style="width:100%">↩ رجوع</button>
@@ -313,20 +314,6 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         </div>
       </div>
 
-      <div class="card" id="chatPassCard" hidden>
-        <h3>تغيير الرقم السري</h3>
-        <label>الرقم السري الحالي</label>
-        <input id="passOld" type="password" autocomplete="current-password">
-        <label>الرقم السري الجديد</label>
-        <input id="passNew" type="password" autocomplete="new-password" placeholder="ثماني خانات على الأقل">
-        <label>تأكيد الرقم الجديد</label>
-        <input id="passNew2" type="password" autocomplete="new-password">
-        <div style="height:10px"></div>
-        <button class="amber" id="passBtn" style="width:100%;height:44px;border-radius:12px;font-weight:800">حفظ الرقم السري</button>
-        <p class="err" id="passErr"></p>
-        <p class="small-note" id="passOk" style="color:var(--ok)"></p>
-        <button class="mini" id="chatLogout" style="margin-top:10px">خروج من المحادثات</button>
-      </div>
     </div>
 
     <div id="notifyTab" hidden>
@@ -355,6 +342,29 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
         <p class="small-note">كل إرسال بيتكتب في ملف notify.json بمعرّف جديد، والورك فلو بيبعت منه على طول.</p>
       </div>
     </div>
+    <div id="accountTab" hidden>
+      <div class="card">
+        <h3>حساب المحل</h3>
+        <p class="hint">هذا حساب المالك المستخدم في اللوحة وفي المحادثات. تغيير الرقم السري من هنا يطبّق فورًا على تسجيل الدخول في اللوحة وعلى دخول المالك من التطبيق.</p>
+        <label>البريد الداخلي</label>
+        <input value="218944138868@salfi.store" readonly>
+      </div>
+      <div class="card" id="chatPassCard">
+        <h3>تغيير الرقم السري</h3>
+        <label>الرقم السري الحالي</label>
+        <input id="passOld" type="password" autocomplete="current-password">
+        <label>الرقم السري الجديد</label>
+        <input id="passNew" type="password" autocomplete="new-password" placeholder="ثماني خانات على الأقل">
+        <label>تأكيد الرقم الجديد</label>
+        <input id="passNew2" type="password" autocomplete="new-password">
+        <div style="height:10px"></div>
+        <button class="amber" id="passBtn" style="width:100%;height:44px;border-radius:12px;font-weight:800">حفظ الرقم السري</button>
+        <p class="err" id="passErr"></p>
+        <p class="small-note" id="passOk" style="color:var(--ok)"></p>
+        <button class="mini" id="chatLogout" style="margin-top:12px;width:100%;height:42px;border-radius:12px">خروج من الحساب</button>
+      </div>
+    </div>
+
       </main>
     </div>
   </section>
@@ -935,7 +945,7 @@ function logout(){
 }
 
 function switchTab(name){
-  ["products","categories","preview","banner","settings","chats","notify"].forEach(function(t){
+  ["products","categories","preview","banner","settings","chats","account","notify"].forEach(function(t){
     $(t+"Tab").hidden=(t!==name);
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
@@ -1046,7 +1056,7 @@ document.addEventListener("DOMContentLoaded",function(){
   var putFile=window.putFile, getFile=window.getFile, ghFetch=window.ghFetch,
       svcGet=window.svcGet, usingService=window.usingService, svcUrl=window.svcUrl,
       errFor=window.errFor, utf8ToB64=window.utf8ToB64;
-  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة",chats:"المحادثات",notify:"ابعت إشعار"};
+  var titles={products:"المنتجات",categories:"الأقسام",banner:"البانر",settings:"الإعدادات",preview:"معاينة",chats:"المحادثات",account:"حسابي",notify:"ابعت إشعار"};
 
   function paintStats(){
     try{
@@ -1189,7 +1199,7 @@ document.addEventListener("DOMContentLoaded",function(){
       b.addEventListener("click",function(){
         var n=b.getAttribute("data-nav");
         document.querySelectorAll(".navitem").forEach(function(x){x.classList.toggle("active",x===b);});
-        ["products","categories","banner","settings","preview","chats","notify"].forEach(function(t){
+        ["products","categories","banner","settings","preview","chats","account","notify"].forEach(function(t){
           var el=$(t+"Tab"); if(el) el.hidden=(t!==n);
         });
         if($("pageTitle"))$("pageTitle").textContent=titles[n]||"";
@@ -1307,13 +1317,11 @@ document.addEventListener("DOMContentLoaded",function(){
   function setLogin(msg){
     if($("chatLogin"))$("chatLogin").hidden=false;
     if($("chatApp"))$("chatApp").hidden=true;
-    if($("chatPassCard"))$("chatPassCard").hidden=true;
     if($("chatLoginErr"))$("chatLoginErr").textContent=msg||"";
   }
   function setApp(){
     if($("chatLogin"))$("chatLogin").hidden=true;
     if($("chatApp"))$("chatApp").hidden=false;
-    if($("chatPassCard"))$("chatPassCard").hidden=false;
     if($("chatLoginErr"))$("chatLoginErr").textContent="";
   }
 
@@ -1593,6 +1601,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   function logoutChats(){
     localStorage.removeItem(LS_RT);
+    setTimeout(function(){ location.reload(); }, 400);
     idToken=""; tokExp=0; chats={}; curUid="";
     if(listTimer){clearInterval(listTimer);listTimer=null;}
     if(threadTimer){clearInterval(threadTimer);threadTimer=null;}
