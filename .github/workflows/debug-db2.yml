@@ -1,0 +1,62 @@
+name: Debug DB write
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dbg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet google-auth requests cryptography
+      - env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PYCODE'
+          import os, json, time, base64, requests
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives import hashes, serialization
+          info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
+          WEB = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
+          DB = "https://salfi-store-default-rtdb.firebaseio.com"
+          UID = "JysvK7AorBh5JNIpwjSFUPLwdA12"
+          now = int(time.time())
+          claims = {"iss": info["client_email"], "sub": info["client_email"],
+                    "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+                    "iat": now, "exp": now + 3600, "uid": UID}
+          b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          si = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + "." + b64(json.dumps(claims).encode())
+          key = serialization.load_pem_private_key(info["private_key"].encode(), password=None)
+          custom = si + "." + b64(key.sign(si.encode(), padding.PKCS1v15(), hashes.SHA256()))
+          r = requests.post(f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB}",
+                            json={"token": custom, "returnSecureToken": True}, timeout=30)
+          print("signin", r.status_code, r.text[:200])
+          tok = r.json()["idToken"]
+          msg = {"from": "user", "text": "debug", "ts": int(time.time() * 1000), "read": False}
+          r1 = requests.put(f"{DB}/chats/{UID}/messages/debug1.json", params={"auth": tok}, json=msg, timeout=30)
+          print("msg-put", r1.status_code, r1.text[:300])
+          r2 = requests.patch(f"{DB}/chats/{UID}/meta.json", params={"auth": tok},
+                              json={"lastText": "debug", "lastTs": int(time.time() * 1000)}, timeout=30)
+          print("meta-patch", r2.status_code, r2.text[:300])
+          r3 = requests.get(f"{DB}/chats/{UID}.json", params={"auth": tok}, timeout=30)
+          print("read-node", r3.status_code, r3.text[:400])
+          import os as _os
+          gh = _os.environ.get("GH_TOKEN", "")
+          body = {"signin": r.status_code, "msg": [r1.status_code, r1.text[:200]],
+                  "meta": [r2.status_code, r2.text[:200]], "read": [r3.status_code, r3.text[:300]]}
+          import base64 as _b64
+          api = "https://api.github.com/repos/ayman5346755-debug/salfi/contents/debug-result.json"
+          hd = {"Authorization": f"token {gh}", "Accept": "application/vnd.github+json"}
+          cur = requests.get(api, headers=hd, timeout=30).json()
+          payload = {"message": "debug result", "content": _b64.b64encode(json.dumps(body).encode()).decode()}
+          if cur.get("sha"):
+              payload["sha"] = cur["sha"]
+          rr = requests.put(api, headers=hd, json=payload, timeout=30)
+          print("commit", rr.status_code)
+          PYCODE
