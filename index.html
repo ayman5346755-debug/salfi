@@ -1735,11 +1735,12 @@ document.addEventListener("DOMContentLoaded",function(){
     var btn=$("chatSendBtn"); if(btn){btn.disabled=true;}
     try{
       var now=Date.now();
-      var key="shop"+now;
+      var key="shop"+now+"_"+Math.floor(Math.random()*1000);
       await dbWrite("/chats/"+curUid+"/messages/"+key,{from:"shop",text:text,ts:now,read:false},"PUT");
       var m=(chats[curUid]&&chats[curUid].meta)||{};
       // unreadUser بزيادة ذرّية على السيرفر بدل الحساب من الكاش
-      var patch={lastText:text,lastTs:now,unreadShop:0,unreadUser:{".sv":{"increment":1}}};
+      // وقت السيرفر مش ساعة الموبايل: مقارنة pushShopTs/pushUserTs بتعتمد عليه
+      var patch={lastText:text,lastTs:{".sv":"timestamp"},unreadShop:0,unreadUser:{".sv":{"increment":1}}};
       if(m.name) patch.name=m.name;
       if(m.phone) patch.phone=m.phone;
       await dbWrite("/chats/"+curUid+"/meta",patch,"PATCH");
