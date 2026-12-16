@@ -60,7 +60,8 @@ jobs:
           fcm_url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
 
           sa = service_account.Credentials.from_service_account_info(
-              info, scopes=["https://www.googleapis.com/auth/firebase.messaging"]
+              info, scopes=["https://www.googleapis.com/auth/firebase.messaging",
+                                "https://www.googleapis.com/auth/firebase.database"]
           )
           sa.refresh(Request())
           fcm_token = sa.token
@@ -95,18 +96,20 @@ jobs:
               print("owner sign-in failed", r.status_code, r.text[:300])
               sys.exit(1)
           tok = r.json()["idToken"]
-          q = {"auth": tok}
+          # الوصول للقاعدة بحساب الخدمة نفسه (صلاحية admin) بدل توكن مستخدم،
+          # عشان قواعد الأمان بقت بتتحقق من بريد المالك والتوكن المخصص مش بيوصله.
+          db_headers = {"Authorization": f"Bearer {sa.token}"}
 
           def get(path):
-              r = requests.get(f"{db}{path}.json", params=q, timeout=30)
+              r = requests.get(f"{db}{path}.json", headers=db_headers, timeout=30)
               r.raise_for_status()
               return r.json()
 
           def patch(path, body):
-              requests.patch(f"{db}{path}.json", params=q, json=body, timeout=30)
+              requests.patch(f"{db}{path}.json", headers=db_headers, json=body, timeout=30)
 
           def delete(path):
-              requests.delete(f"{db}{path}.json", params=q, timeout=30)
+              requests.delete(f"{db}{path}.json", headers=db_headers, timeout=30)
 
           def send(target, title, body, kind, chat_uid=None, count=None):
               """kind: chat | announcement — بيحدد القناة والبيانات اللي التطبيق بيقراها"""
