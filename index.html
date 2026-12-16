@@ -1716,6 +1716,25 @@ document.addEventListener("DOMContentLoaded",function(){
   var FB_KEY="AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w";
   var OWNER="218944138868@salfi.store";
   var LS_RT="salfi_owner_refresh";
+  var gateTok="";
+  function gateUid(){
+    try{
+      var p=gateTok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+      var o=JSON.parse(decodeURIComponent(escape(atob(p))));
+      return o.user_id||o.sub||"";
+    }catch(e){ return ""; }
+  }
+  // تسجيل جهاز المالك: بيكتب توكن FCM في القاعدة بجلسة المالك
+  window.__salfiPushToken=function(token){
+    if(!token||!gateTok) return;
+    var uid=gateUid(); if(!uid) return;
+    fetch("https://salfi-store-default-rtdb.firebaseio.com/chats/"+uid+"/meta.json?auth="+encodeURIComponent(gateTok),{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})
+    }).catch(function(){});
+  };
+  function gateRegisterPush(){
+    try{ if(window.SalfiPanel&&window.SalfiPanel.registerOwnerPush) window.SalfiPanel.registerOwnerPush(); }catch(e){}
+  }
   function $(id){return document.getElementById(id);}
   function err(m){ if($("gateErr")) $("gateErr").textContent=m||""; }
   function showGate(){ if($("gateView"))$("gateView").hidden=false; if($("loginView"))$("loginView").hidden=true; if($("appView"))$("appView").hidden=true; }
@@ -1735,7 +1754,9 @@ document.addEventListener("DOMContentLoaded",function(){
       });
       if(!r.ok){ localStorage.removeItem(LS_RT); return false; }
       var j=await r.json();
+      if(j.id_token) gateTok=j.id_token;
       if(j.refresh_token) localStorage.setItem(LS_RT,j.refresh_token);
+      gateRegisterPush();
       return true;
     }catch(e){ return false; }
   }
@@ -1757,8 +1778,10 @@ document.addEventListener("DOMContentLoaded",function(){
         else err("تعذّر الدخول: "+code);
         return;
       }
+      if(j.idToken) gateTok=j.idToken;
       localStorage.setItem(LS_RT,j.refreshToken);
       if($("gatePass"))$("gatePass").value="";
+      gateRegisterPush();
       passGate();
     }catch(e){
       err("تعذّر الاتصال بالإنترنت");
