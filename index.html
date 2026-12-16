@@ -1372,6 +1372,7 @@ document.addEventListener("DOMContentLoaded",function(){
       idToken=j.id_token;
       tokExp=Date.now()+(parseInt(j.expires_in,10)-90)*1000;
       if(j.refresh_token) localStorage.setItem(LS_RT,j.refresh_token);
+      salfiRegisterPush();
       return true;
     }catch(e){ return false; }
   }
@@ -1382,6 +1383,28 @@ document.addEventListener("DOMContentLoaded",function(){
     return true;
   }
   function dbUrl(p){ return DB+p+".json?auth="+encodeURIComponent(idToken); }
+
+  // ===== تسجيل جهاز المالك لاستقبال إشعارات اللوحة (FCM) =====
+  function salfiUid(){
+    try{
+      var p=idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+      var j=JSON.parse(decodeURIComponent(escape(atob(p))));
+      return j.user_id||j.sub||"";
+    }catch(e){ return ""; }
+  }
+  window.__salfiPushToken=function(token){
+    if(!token) return;
+    var uid=salfiUid();
+    if(!uid) return;
+    fetch(dbUrl("/chats/"+uid+"/meta"),{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token:token})
+    }).catch(function(){});
+  };
+  function salfiRegisterPush(){
+    try{ if(window.SalfiPanel&&window.SalfiPanel.registerOwnerPush) window.SalfiPanel.registerOwnerPush(); }catch(e){}
+  }
   async function dbGet(p){
     await ensure();
     var r=await fetch(dbUrl(p));
