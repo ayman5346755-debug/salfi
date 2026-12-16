@@ -16,7 +16,7 @@ jobs:
           python-version: '3.11'
       - name: Install deps
         run: pip install --quiet requests cryptography
-      - name: Write a shop reply to the test chat
+      - name: Read chat counters
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
@@ -27,7 +27,6 @@ jobs:
           from cryptography.hazmat.primitives.asymmetric import padding
 
           OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
-          TARGET = "JysvK7AorBh5JNIpwjSFUPLwdA12"
           WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
           DB = "https://salfi-store-default-rtdb.firebaseio.com"
           info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
@@ -44,18 +43,10 @@ jobs:
           print("signin", r.status_code)
           if r.status_code != 200:
               print(r.text[:200]); sys.exit(1)
-          tok = r.json()["idToken"]
-          q = {"auth": tok}
-          ts = int(time.time() * 1000)
-          text = "رد تجريبي من المتجر: تأكيد وصول الإشعار"
-          mid = "test%d" % ts
-          m = requests.put(f"{DB}/chats/{TARGET}/messages/{mid}.json", params=q,
-                           json={"from": "shop", "text": text, "ts": ts, "read": False}, timeout=30)
-          print("message", m.status_code)
-          meta = requests.get(f"{DB}/chats/{TARGET}/meta.json", params=q, timeout=30).json() or {}
-          unread = int(meta.get("unreadUser") or 0)
-          p = requests.patch(f"{DB}/chats/{TARGET}/meta.json", params=q,
-                             json={"lastText": text, "lastTs": ts, "unreadUser": unread + 1}, timeout=30)
-          print("meta", p.status_code, "unreadUser", unread, "->", unread + 1)
-          print("token-len", len(meta.get("token") or ""), "pushUser", meta.get("pushUser"))
+          q = {"auth": r.json()["idToken"]}
+          chats = requests.get(f"{DB}/chats.json", params=q, timeout=30).json()
+          print("chats-type", type(chats).__name__, "count", len(chats) if isinstance(chats, dict) else -1)
+          for uid, node in (chats or {}).items():
+              meta = (node or {}).get("meta") or {}
+              print(f"  {uid[:8]} token={len(meta.get('token') or '')} unreadShop={meta.get('unreadShop')} pushShop={meta.get('pushShop')} unreadUser={meta.get('unreadUser')} pushUser={meta.get('pushUser')}")
           PYCODE
