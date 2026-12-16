@@ -1,5 +1,5 @@
 {
- "version": 14,
+ "version": 15,
  "shop": {
   "name": "سلفي",
   "city": "القبة، ليبيا",
@@ -362,6 +362,19 @@
    "desc": "وصل البوكو💥",
    "stock": true,
    "order": 18
+  },
+  {
+   "id": "pmxq9ledt",
+   "category": "phones",
+   "name": "ردمي 15c",
+   "brand": "",
+   "price": 1250,
+   "oldPrice": 0,
+   "amount": "",
+   "image": "https://ayman5346755-debug.github.io/salfi/images/pmxq9ledt.jpg",
+   "desc": "",
+   "stock": true,
+   "order": 19
   }
  ]
 }
