@@ -997,38 +997,60 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <script>
 (function(){
+  // التنقل داخل اللوحة يسجّل صفحات في تاريخ الـWebView حتى يرجع زر الرجوع خطوة خطوة
+  var suppress=false;
   function curTab(){
     var b=document.querySelector('.tabs button.active');
     return b?b.getAttribute('data-tab'):'products';
   }
-  var _switchTab = (typeof switchTab==='function')?switchTab:null;
-  if(_switchTab){
-    window.switchTab = function(n){
-      _switchTab(n);
-      try{ if(location.hash!=='#'+n) history.pushState({tab:n},'','#'+n); }catch(e){}
-    };
-  }
-  var _openEditor = (typeof openEditor==='function')?openEditor:null;
-  if(_openEditor){
-    window.openEditor = function(id){
-      _openEditor(id);
-      try{ history.pushState({editor:1},'','#editor'); }catch(e){}
-    };
-  }
-  window.addEventListener('popstate', function(){
+  function editorOpen(){
     var ed=document.getElementById('editor');
-    if(ed && !ed.hidden){ if(typeof closeEditor==='function') closeEditor(); return; }
-    var h=(location.hash||'#products').slice(1);
-    if(['products','categories','preview'].indexOf(h)>=0 && curTab()!==h && _switchTab){
-      _switchTab(h);
+    return !!(ed && !ed.hidden);
+  }
+  function push(obj,hash){
+    if(suppress) return;
+    try{ if(location.hash!=='#'+hash) history.pushState(obj,'','#'+hash); }catch(e){}
+  }
+  function threadOpen(){
+    var t=document.getElementById('chatThread');
+    return !!(t && !t.hidden);
+  }
+  function goBackEntry(){
+    if(history.length>1){ suppress=true; history.back(); setTimeout(function(){suppress=false;},80); }
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    var b=t.closest('.tabs button');
+    if(b){ var n=b.getAttribute('data-tab'); if(n) push({tab:n},n); return; }
+    if(t.closest('#addProductBtn')||t.closest('.editBtn')||t.closest('[data-edit]')){ push({editor:1},'editor'); return; }
+    if(t.closest('#closeEditor')||t.closest('#cancelEditor')){ goBackEntry(); return; }
+    if(t.closest('#threadBack')){ goBackEntry(); return; }
+    var c=t.closest('[data-uid]');
+    if(c && t.closest('#chatList')){ push({chat:c.getAttribute('data-uid')},'chat'); return; }
+  },true);
+  window.addEventListener('popstate',function(){
+    suppress=true;
+    try{
+      if(threadOpen()){
+        var tb=document.getElementById('threadBack');
+        if(tb) tb.click();
+      }else if(editorOpen()){
+        var c=document.getElementById('closeEditor');
+        if(c) c.click();
+      }else{
+        var h=(location.hash||'#products').slice(1);
+        var b=document.querySelector('.tabs button[data-tab="'+h+'"]');
+        if(b && b.getAttribute('data-tab')!==curTab()) b.click();
+      }
+    }finally{
+      setTimeout(function(){suppress=false;},0);
     }
   });
-  var btn=document.getElementById('backBtn');
-  if(btn){
-    btn.addEventListener('click', function(){
-      var ed=document.getElementById('editor');
-      if(ed && !ed.hidden){ history.back(); return; }
-      if(curTab()!=='products'){ history.back(); return; }
+  var backBtn=document.getElementById('backBtn');
+  if(backBtn){
+    backBtn.addEventListener('click',function(){
+      if(editorOpen()){ var c=document.getElementById('closeEditor'); if(c){c.click();return;} }
       if(history.length>1){ history.back(); }
     });
   }
