@@ -1,0 +1,71 @@
+name: Rotate owner PIN
+
+# يغيّر الرقم السري لحساب المالك على Firebase Auth ويأكد إن الدخول بيه شغال.
+# الرقم السري بييجي من سر الريبو OWNER_PIN_NEW ومش بيظهر في أي لوج.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install --quiet google-auth requests
+      - name: Set the new PIN and verify sign-in
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          OWNER_PIN_NEW: ${{ secrets.OWNER_PIN_NEW }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, sys
+          import requests
+          from google.auth.transport.requests import Request
+          from google.oauth2 import service_account
+
+          PROJECT = "salfi-store"
+          OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
+          OWNER_EMAIL = "218944138868@salfi.store"
+          WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
+
+          pin = os.environ.get("OWNER_PIN_NEW", "").strip()
+          raw = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
+          if not pin or len(pin) < 6:
+              print("OWNER_PIN_NEW is missing or too short")
+              sys.exit(1)
+          if not raw:
+              print("FCM_SERVICE_ACCOUNT is empty")
+              sys.exit(1)
+          info = json.loads(raw)
+
+          creds = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/identitytoolkit"]
+          )
+          creds.refresh(Request())
+
+          url = f"https://identitytoolkit.googleapis.com/v1/projects/{PROJECT}/accounts:update"
+          r = requests.post(
+              url,
+              headers={"Authorization": f"Bearer {creds.token}"},
+              json={"localId": OWNER_UID, "password": pin},
+              timeout=30,
+          )
+          print("accounts:update", r.status_code, r.text[:200])
+          if r.status_code != 200:
+              sys.exit(1)
+
+          v = requests.post(
+              f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={WEB_API_KEY}",
+              json={"email": OWNER_EMAIL, "password": pin, "returnSecureToken": True},
+              timeout=30,
+          )
+          body = v.json()
+          ok = v.status_code == 200 and body.get("localId") == OWNER_UID
+          print("sign-in check:", "ok" if ok else "FAILED")
+          sys.exit(0 if ok else 1)
+          PYCODE
