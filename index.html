@@ -307,7 +307,7 @@ button.mini.amber{background:linear-gradient(135deg,#EA580C,#F97316);color:#fff;
           </div>
           <div id="chatMsgs" style="max-height:52vh;overflow:auto;padding:6px 2px;display:flex;flex-direction:column;gap:8px"></div>
           <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-            <input id="chatReply" placeholder="اكتب ردك…" style="flex:1">
+            <input id="chatReply" placeholder="اكتب ردك…" maxlength="2000" style="flex:1">
             <button class="amber" id="chatSendBtn" style="height:46px;padding:0 20px;border-radius:12px;font-weight:800">إرسال</button>
           </div>
           <p class="err" id="chatSendErr"></p>
@@ -1392,16 +1392,7 @@ document.addEventListener("DOMContentLoaded",function(){
       return j.user_id||j.sub||"";
     }catch(e){ return ""; }
   }
-  window.__salfiPushToken=function(token){
-    if(!token) return;
-    var uid=salfiUid();
-    if(!uid) return;
-    fetch(dbUrl("/chats/"+uid+"/meta"),{
-      method:"PATCH",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({token:token})
-    }).catch(function(){});
-  };
+  // __salfiPushToken معرّفة مرة واحدة بس في سكربت البوابة تحت (كانت مكررة هنا)
   function salfiRegisterPush(){
     try{ if(window.SalfiPanel&&window.SalfiPanel.registerOwnerPush) window.SalfiPanel.registerOwnerPush(); }catch(e){}
   }
@@ -1513,23 +1504,55 @@ document.addEventListener("DOMContentLoaded",function(){
     return '<div style="align-self:'+align+';max-width:82%;background:'+bg+';color:'+fg+';border:'+border+';border-radius:16px;padding:9px 12px;box-shadow:0 1px 4px rgba(234,88,12,.06)">'+parts.join('')+'</div>';
   }
 
-  function renderThread(uid){
+  var __threadSig={};
+  function renderThread(uid, force){
     var c=chats[uid]||{}, m=c.meta||{}, msgs=c.messages||{};
     var list=Object.keys(msgs).map(function(k){ var x=msgs[k]||{}; x._k=k; return x; });
     list.sort(function(a,b){ return Number(a.ts||0)-Number(b.ts||0); });
     if($("threadName"))$("threadName").textContent=(m.name||"").trim()||"زائر";
     if($("threadSub"))$("threadSub").textContent=[(m.phone||"").trim(), (list.length+" رسالة")].filter(Boolean).join(" — ");
     var box=$("chatMsgs"); if(!box) return;
+    // بصمة لكل رسالة: مفتاح + حالة القراءة + الوقت. لو مفيش تغيير منرسمش تاني.
+    var sigs=list.map(function(x){ return x._k+":"+(x.read?1:0)+":"+Number(x.ts||0); });
+    var prev=__threadSig[uid]||null;
+    if(!force && prev){
+      var same=prev.length===sigs.length && prev.every(function(v,i){ return v===sigs[i]; });
+      if(same){ box.scrollTop=box.scrollHeight; return; }
+      // الرسائل القديمة زي ما هي والجديد بس اتضاف؟ نضيف الجديد بدل إعادة رسم الكل
+      var prefix=prev.length<sigs.length && prev.every(function(v,i){ return v===sigs[i]; });
+      if(prefix){
+        box.insertAdjacentHTML("beforeend", list.slice(prev.length).map(bubble).join(""));
+        __threadSig[uid]=sigs;
+        box.scrollTop=box.scrollHeight;
+        return;
+      }
+    }
     box.innerHTML=list.length?list.map(bubble).join(''):'<p class="hint">لا رسائل في هذه المحادثة.</p>';
+    __threadSig[uid]=sigs;
     box.scrollTop=box.scrollHeight;
   }
 
   async function markRead(uid){
-    var c=chats[uid]||{}, m=c.meta||{};
-    if(Number(m.unreadShop||0)!==0){
-      try{ await dbWrite("/chats/"+uid+"/meta/unreadShop",0,"PUT"); }catch(e){}
-      if(chats[uid]&&chats[uid].meta) chats[uid].meta.unreadShop=0;
+    var c=chats[uid]||{}, m=c.meta||{}, msgs=c.messages||{};
+    // ١) علامة «مقروء» على رسائل العميل — دي اللي بتخلي التطبيق يعرض علامتين صح،
+    //    ومعاها تصفير العدّادين unreadShop و pushShop معًا (زي التطبيق في ChatRepo)
+    //    لأن الورك فلو بيقارن unreadShop > pushShop، فتصفير واحد بس بيوقف الإشعارات بعد أول قراءة.
+    var patch={}, ids=Object.keys(msgs), changed=false;
+    for(var i=0;i<ids.length;i++){
+      var k=ids[i], msg=msgs[k]||{};
+      if(msg.from==="user" && msg.read!==true){
+        patch["messages/"+k+"/read"]=true; changed=true;
+        if(chats[uid]&&chats[uid].messages&&chats[uid].messages[k]) chats[uid].messages[k].read=true;
+      }
     }
+    if(Number(m.unreadShop||0)!==0){ patch["meta/unreadShop"]=0; changed=true; }
+    if(Number(m.pushShop||0)!==0){ patch["meta/pushShop"]=0; changed=true; }
+    if(!changed) return;
+    // PATCH متعدد المسارات: كل مسار بيتقيّم لوحده في قواعد الأمان
+    try{
+      await dbWrite("/chats/"+uid, patch, "PATCH");
+      if(chats[uid]&&chats[uid].meta){ chats[uid].meta.unreadShop=0; chats[uid].meta.pushShop=0; }
+    }catch(e){}
   }
 
   // إشعار اللوحة: لما توصل رسالة جديدة واللوحة مش مفتوحة، نبلّغ التطبيق يشغّل نغمة اللوحة
@@ -1587,10 +1610,35 @@ document.addEventListener("DOMContentLoaded",function(){
     renderList();
   }
 
+  async function dbGetKeys(p){
+    await ensure();
+    var r=await fetch(dbUrl(p)+"&shallow=true");
+    if(r.status===401||r.status===403) throw {auth:true};
+    if(!r.ok) throw new Error("تعذّر تحميل المحادثات ("+r.status+")");
+    var j=await r.json();
+    return j||{};
+  }
+
   async function loadList(){
     try{
-      var data=await dbGet("/chats");
-      chats=data||{};
+      // قراءة سطحية: مفاتيح المحادثات بس، وبعدها meta لكل محادثة (بدل تحميل كل الرسائل)
+      var keys;
+      try{ keys=await dbGetKeys("/chats"); }catch(e){ keys=null; }
+      if(keys && typeof keys==="object"){
+        var uids=Object.keys(keys), next={};
+        var metas=await Promise.all(uids.map(function(u){
+          return dbGet("/chats/"+u+"/meta").catch(function(){ return null; });
+        }));
+        uids.forEach(function(u,i){
+          var old=chats[u]||{};
+          next[u]={ meta: metas[i]||{} };
+          if(u===curUid && old.messages) next[u].messages=old.messages;
+        });
+        chats=next;
+      }else{
+        var data=await dbGet("/chats");
+        chats=data||{};
+      }
       setApp();
       renderList();
       notifyNewUnread();
@@ -1621,6 +1669,7 @@ document.addEventListener("DOMContentLoaded",function(){
   async function sendReply(){
     var text=($("chatReply")||{}).value||"";
     text=text.trim();
+    if(text.length>2000) text=text.slice(0,2000);
     var err=$("chatSendErr"); if(err)err.textContent="";
     if(!text) return;
     if(!curUid) return;
@@ -1630,7 +1679,8 @@ document.addEventListener("DOMContentLoaded",function(){
       var key="shop"+now;
       await dbWrite("/chats/"+curUid+"/messages/"+key,{from:"shop",text:text,ts:now,read:false},"PUT");
       var m=(chats[curUid]&&chats[curUid].meta)||{};
-      var patch={lastText:text,lastTs:now,unreadShop:0,unreadUser:Number(m.unreadUser||0)+1};
+      // unreadUser بزيادة ذرّية على السيرفر بدل الحساب من الكاش
+      var patch={lastText:text,lastTs:now,unreadShop:0,unreadUser:{".sv":{"increment":1}}};
       if(m.name) patch.name=m.name;
       if(m.phone) patch.phone=m.phone;
       await dbWrite("/chats/"+curUid+"/meta",patch,"PATCH");
@@ -1726,10 +1776,11 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   // تسجيل جهاز المالك: بيكتب توكن FCM في القاعدة بجلسة المالك
   window.__salfiPushToken=function(token){
-    if(!token||!gateTok) return;
-    var uid=gateUid(); if(!uid) return;
+    var uid=gateUid(); if(!gateTok||!uid) return;
+    // توكن فاضي؟ نسجّل تشخيص في مفتاح منفصل، وعمره ما يكتب في meta/token
+    var body = token ? {token:token} : {pushDiag:"EMPTY_"+Date.now()};
     fetch("https://salfi-store-default-rtdb.firebaseio.com/chats/"+uid+"/meta.json?auth="+encodeURIComponent(gateTok),{
-      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
     }).catch(function(){});
   };
   function gateRegisterPush(){
