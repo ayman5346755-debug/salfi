@@ -1338,6 +1338,8 @@ document.addEventListener("DOMContentLoaded",function(){
 (function(){
   var FB_KEY="AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w";
   var DB="https://salfi-store-default-rtdb.firebaseio.com";
+  // نفس مسار الـWorker السري: بينادي dispatch للورك فلو فورًا بعد أي إرسال
+  var TRIGGER_URL="https://salfi-notify.ayman-photos.workers.dev/zWu80nBYdQ_dZfKLMRfgPT8_qGA9NbBE";
   var OWNER="218944138868@salfi.store";
   var LS_RT="salfi_owner_refresh";
   var idToken="", tokExp=0, chats={}, curUid="", listTimer=null, threadTimer=null;
@@ -1741,6 +1743,13 @@ document.addEventListener("DOMContentLoaded",function(){
       if(m.name) patch.name=m.name;
       if(m.phone) patch.phone=m.phone;
       await dbWrite("/chats/"+curUid+"/meta",patch,"PATCH");
+      // نداء فوري للـWorker: الإشعار يوصل في ثواني بدل ما يستنى الفحص الدوري
+      try{
+        var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+        var tmo=ctl?setTimeout(function(){ try{ctl.abort();}catch(e){} },2500):null;
+        fetch(TRIGGER_URL,{mode:"no-cors",cache:"no-store",signal:ctl?ctl.signal:undefined})
+          .catch(function(){}).then(function(){ if(tmo)clearTimeout(tmo); });
+      }catch(e){}
       if($("chatReply"))$("chatReply").value="";
       var fresh=await dbGet("/chats/"+curUid);
       if(fresh) chats[curUid]=fresh;
