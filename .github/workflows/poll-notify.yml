@@ -84,6 +84,13 @@ jobs:
               "email": OWNER_EMAIL,
           }
 
+          def as_int(v):
+              """تحويل آمن: قيمة نصية أو غير رقمية مايوقفش التشغيل كله"""
+              try:
+                  return int(v or 0)
+              except Exception:
+                  return 0
+
           def b64(raw_bytes):
               return base64.urlsafe_b64encode(raw_bytes).rstrip(b"=").decode()
 
@@ -229,8 +236,8 @@ jobs:
                   meta = (node or {}).get("meta") or {}
                   last_text = meta.get("lastText") or "لديك رسالة جديدة"
 
-                  unread_shop = int(meta.get("unreadShop") or 0)
-                  pushed_shop = int(meta.get("pushShop") or 0)
+                  unread_shop = as_int(meta.get("unreadShop"))
+                  pushed_shop = as_int(meta.get("pushShop"))
                   if unread_shop > pushed_shop:
                       name = meta.get("name") or "عميل"
                       # نحجز العدّاد قبل الإرسال: لو الحجز فشل مرتين، منبعتش خالص
@@ -258,8 +265,8 @@ jobs:
                               except Exception as e:
                                   print(f"rollback pushShop failed uid={uid}: {repr(e)[:120]}")
 
-                  unread_user = int(meta.get("unreadUser") or 0)
-                  pushed_user = int(meta.get("pushUser") or 0)
+                  unread_user = as_int(meta.get("unreadUser"))
+                  pushed_user = as_int(meta.get("pushUser"))
                   user_token = meta.get("token")
                   if unread_user > pushed_user and user_token:
                       claimed = False
