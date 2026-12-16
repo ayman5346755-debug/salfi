@@ -1,0 +1,140 @@
+name: Send app notifications
+
+# كل خمس دقائق: إشعارات المالك (طلبات من شاشة «إرسال إشعار») + إشعارات المحادثة للطرفين.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poll-notify
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install --quiet google-auth requests
+      - name: Poll the database and send
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          DB_URL: https://salfi-store-default-rtdb.firebaseio.com
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, sys, time
+          import requests
+          from google.auth.transport.requests import Request
+          from google.oauth2 import service_account
+
+          TOPIC = "new_products"
+          OWNER_TOPIC = "salfi_owner"
+          CHANNEL = "salfi_new_products_v2"
+          KEEP = 50
+
+          raw = os.environ.get("FCM_SERVICE_ACCOUNT", "").strip()
+          if not raw:
+              print("FCM_SERVICE_ACCOUNT is empty; nothing sent")
+              sys.exit(0)
+          info = json.loads(raw)
+          db = os.environ["DB_URL"].rstrip("/")
+          fcm_url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
+
+          creds = service_account.Credentials.from_service_account_info(
+              info,
+              scopes=[
+                  "https://www.googleapis.com/auth/firebase.database",
+                  "https://www.googleapis.com/auth/firebase.messaging",
+              ],
+          )
+          creds.refresh(Request())
+          tok = creds.token
+          q = {"access_token": tok}
+
+          def get(path):
+              r = requests.get(f"{db}{path}.json", params=q, timeout=30)
+              r.raise_for_status()
+              return r.json()
+
+          def patch(path, body):
+              requests.patch(f"{db}{path}.json", params=q, json=body, timeout=30)
+
+          def send(target, title, body, kind):
+              message = {
+                  "notification": {"title": title, "body": body},
+                  "data": {"product_id": "", "kind": kind},
+                  "android": {
+                      "priority": "HIGH",
+                      "notification": {
+                          "channel_id": CHANNEL,
+                          "icon": "ic_notify",
+                          "color": "#EA580C",
+                          "sound": "default",
+                      },
+                  },
+              }
+              if target.startswith("topic:"):
+                  message["topic"] = target[6:]
+              else:
+                  message["token"] = target
+              r = requests.post(fcm_url, headers={"Authorization": f"Bearer {tok}"},
+                                json={"message": message}, timeout=30)
+              print(f"push -> {target[:24]} {r.status_code} {r.text[:160]}")
+              return r.status_code == 200
+
+          failed = 0
+
+          # ١) إشعارات يكتبها المالك من التطبيق
+          data = get("/notify/requests") or {}
+          pending = [(k, v) for k, v in data.items() if isinstance(v, dict) and v.get("status") == "pending"]
+          pending.sort(key=lambda kv: kv[1].get("ts") or 0)
+          print(f"{len(data)} request(s), {len(pending)} pending")
+          for rid, item in pending:
+              title = (item.get("title") or "").strip() or "إشعار من سلفي"
+              body = (item.get("body") or "").strip()
+              if not body:
+                  patch(f"/notify/requests/{rid}", {"status": "empty"})
+                  continue
+              if send("topic:" + TOPIC, title, body, "announcement"):
+                  patch(f"/notify/requests/{rid}", {"status": "sent", "sentAt": int(time.time() * 1000)})
+              else:
+                  failed += 1
+
+          if len(data) > KEEP:
+              done = sorted([(k, v.get("ts") or 0) for k, v in data.items()
+                             if isinstance(v, dict) and v.get("status") != "pending"], key=lambda kv: kv[1])
+              for rid, _ in done[: max(0, len(data) - KEEP)]:
+                  requests.delete(f"{db}/notify/requests/{rid}.json", params=q, timeout=30)
+
+          # ٢) إشعارات المحادثة: المالك على topic، والعميل على توكنه المحفوظ
+          chats = get("/chats") or {}
+          for uid, node in chats.items():
+              meta = (node or {}).get("meta") or {}
+              last_text = meta.get("lastText") or "لديك رسالة جديدة"
+
+              unread_shop = int(meta.get("unreadShop") or 0)
+              pushed_shop = int(meta.get("pushShop") or 0)
+              if unread_shop > pushed_shop:
+                  name = meta.get("name") or "عميل"
+                  if send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text, "chat"):
+                      patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
+                  else:
+                      failed += 1
+
+              unread_user = int(meta.get("unreadUser") or 0)
+              pushed_user = int(meta.get("pushUser") or 0)
+              user_token = meta.get("token")
+              if unread_user > pushed_user and user_token:
+                  if send(user_token, "رد جديد من سلفي", last_text, "chat"):
+                      patch(f"/chats/{uid}/meta", {"pushUser": unread_user})
+                  else:
+                      failed += 1
+
+          sys.exit(1 if failed else 0)
+          PYCODE
