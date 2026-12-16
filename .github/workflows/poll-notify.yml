@@ -109,7 +109,10 @@ jobs:
               return r.json()
 
           def patch(path, body):
-              requests.patch(f"{db}{path}.json", params=db_headers, json=body, timeout=30)
+              # raise_for_status: لو الكتابة فشلت لازم نعرف، وإلا الإشعار يتكرر كل دقيقة
+              r = requests.patch(f"{db}{path}.json", params=db_headers, json=body, timeout=30)
+              r.raise_for_status()
+              return r
 
           def delete(path):
               requests.delete(f"{db}{path}.json", params=db_headers, timeout=30)
@@ -197,22 +200,57 @@ jobs:
                   pushed_shop = int(meta.get("pushShop") or 0)
                   if unread_shop > pushed_shop:
                       name = meta.get("name") or "عميل"
-                      ok, _ = send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text,
-                                   "chat_owner", chat_uid=uid, count=unread_shop)
-                      if ok:
-                          patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
-                      else:
+                      # نحجز العدّاد قبل الإرسال: لو الحجز فشل مرتين، منبعتش خالص
+                      # (منع تكرار نفس الإشعار كل دقيقة لما الكتابة على القاعدة تفشل)
+                      claimed = False
+                      for attempt in range(2):
+                          try:
+                              patch(f"/chats/{uid}/meta", {"pushShop": unread_shop})
+                              claimed = True
+                              break
+                          except Exception as e:
+                              print(f"claim pushShop failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
+                              time.sleep(1)
+                      if not claimed:
                           failed += 1
+                          print(f"skip owner push uid={uid}: تعذّر تسجيل pushShop")
+                      else:
+                          ok, _ = send("topic:" + OWNER_TOPIC, f"رسالة جديدة من {name}", last_text,
+                                       "chat_owner", chat_uid=uid, count=unread_shop)
+                          if not ok:
+                              failed += 1
+                              # الإرسال فشل: نرجّع العدّاد عشان تتجرّب المرة الجاية (مرة واحدة بس)
+                              try:
+                                  patch(f"/chats/{uid}/meta", {"pushShop": pushed_shop})
+                              except Exception as e:
+                                  print(f"rollback pushShop failed uid={uid}: {repr(e)[:120]}")
 
                   unread_user = int(meta.get("unreadUser") or 0)
                   pushed_user = int(meta.get("pushUser") or 0)
                   user_token = meta.get("token")
                   if unread_user > pushed_user and user_token:
+                      claimed = False
+                      for attempt in range(2):
+                          try:
+                              patch(f"/chats/{uid}/meta", {"pushUser": unread_user})
+                              claimed = True
+                              break
+                          except Exception as e:
+                              print(f"claim pushUser failed uid={uid} try={attempt + 1}: {repr(e)[:120]}")
+                              time.sleep(1)
+                      if not claimed:
+                          failed += 1
+                          print(f"skip user push uid={uid}: تعذّر تسجيل pushUser")
+                          continue
                       ok, dead = send(user_token, "رد جديد من سلفي", last_text,
                                       "chat", chat_uid=uid, count=unread_user)
                       if ok:
-                          patch(f"/chats/{uid}/meta", {"pushUser": unread_user})
+                          pass
                       else:
+                          try:
+                              patch(f"/chats/{uid}/meta", {"pushUser": pushed_user})
+                          except Exception as e:
+                              print(f"rollback pushUser failed uid={uid}: {repr(e)[:120]}")
                           failed += 1
                           if dead:
                               # توكن ميت (تطبيق اتشال أو اتغير): نمسحه عشان مايفضلش يعطل الإرسال
