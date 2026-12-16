@@ -1510,6 +1510,15 @@ document.addEventListener("DOMContentLoaded",function(){
   }
 
   // إشعار اللوحة: لما توصل رسالة جديدة واللوحة مش مفتوحة، نبلّغ التطبيق يشغّل نغمة اللوحة
+  // فتح محادثة محددة لما يتداس على إشعار
+  window.__salfiPendingChat=null;
+  window.__salfiOpenChat=function(uid){ window.__salfiPendingChat=uid; tryOpenPendingChat(); };
+  function tryOpenPendingChat(){
+    var uid=window.__salfiPendingChat; if(!uid) return;
+    var el=document.querySelector('#chatList [data-uid="'+uid+'"]');
+    if(el){ window.__salfiPendingChat=null; try{ el.click(); }catch(e){} }
+  }
+
   var __lastUnread={};
   function notifyNewUnread(){
     try{
@@ -1562,6 +1571,7 @@ document.addEventListener("DOMContentLoaded",function(){
       setApp();
       renderList();
       notifyNewUnread();
+      tryOpenPendingChat();
       if(!listTimer){ listTimer=setInterval(function(){ if(!curUid) loadList(); },15000); }
     }catch(e){
       if(e&&e.auth) setLogin("انتهت الجلسة — سجّل الدخول من جديد");
