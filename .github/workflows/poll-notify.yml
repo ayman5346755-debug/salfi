@@ -56,6 +56,7 @@ jobs:
               print("FCM_SERVICE_ACCOUNT is empty; nothing sent")
               sys.exit(0)
           info = json.loads(raw)
+          print("sa-project:", info.get("project_id"), "client:", info.get("client_email"), "proj-num:", info.get("project_id") and info.get("client_email","").split("@")[1])
           db = os.environ["DB_URL"].rstrip("/")
           fcm_url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
 
