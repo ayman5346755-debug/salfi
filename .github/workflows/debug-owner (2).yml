@@ -1,0 +1,76 @@
+name: Debug chat tokens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install --quiet requests cryptography
+      - name: Dump chat metadata (no token values)
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, sys, time, base64
+          import requests
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+
+          OWNER_UID = "cnZIPRbtGMhPpLNECh9G04G1YD02"
+          OWNER_EMAIL = "218944138868@salfi.store"
+          WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
+          DB = "https://salfi-store-default-rtdb.firebaseio.com"
+          info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
+          now = int(time.time())
+          claims = {"iss": info["client_email"], "sub": info["client_email"],
+                    "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+                    "iat": now, "exp": now + 3600, "uid": OWNER_UID, "email": OWNER_EMAIL}
+          def b64(raw):
+              return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          si = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + "." + b64(json.dumps(claims).encode())
+          key = serialization.load_pem_private_key(info["private_key"].encode(), password=None)
+          custom = si + "." + b64(key.sign(si.encode(), padding.PKCS1v15(), hashes.SHA256()))
+          r = requests.post("https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=" + WEB_API_KEY,
+                            json={"token": custom, "returnSecureToken": True}, timeout=30)
+          print("signin", r.status_code, r.text[:200])
+          if r.status_code != 200:
+              sys.exit(1)
+          q = {"auth": r.json()["idToken"]}
+          chats = requests.get(DB + "/chats.json", params=q, timeout=30).json()
+          print("chats-type", type(chats).__name__)
+          if not isinstance(chats, dict):
+              print("chats-raw", str(chats)[:300]); sys.exit(1)
+          print("chats-keys", ",".join(sorted(chats.keys()))[:400])
+          lines = ["| uid8 | hasToken | tokenLen | tokenUpdatedMs | unreadShop | pushShop | unreadUser | pushUser | lastMsgTs |",
+                   "|---|---|---|---|---|---|---|---|---|"]
+          for uid, node in sorted(chats.items()):
+              if not isinstance(node, dict):
+                  lines.append("| %s | NON-DICT %s | | | | | | | |" % (uid[:8], str(node)[:40]))
+                  continue
+              meta = node.get("meta") or {}
+              t = meta.get("token") or ""
+              lines.append("| %s | %s | %d | %s | %s | %s | %s | %s | %s |" % (
+                  uid[:8], "yes" if t else "no", len(t), meta.get("tokenUpdatedAt", meta.get("tokenAt", "-")),
+                  meta.get("unreadShop", "-"), meta.get("pushShop", "-"),
+                  meta.get("unreadUser", "-"), meta.get("pushUser", "-"), meta.get("lastTs", "-")))
+          own = chats.get(OWNER_UID)
+          lines.append("")
+          lines.append("owner-node: " + ("MISSING" if own is None else json.dumps(sorted((own.get("meta") or {}).keys()))))
+          if isinstance(own, dict):
+              om = own.get("meta") or {}
+              lines.append("owner-hasToken: " + ("yes len=%d" % len(om.get("token")) if om.get("token") else "no"))
+          out = "\n".join(lines)
+          print(out)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("### chats dump\n\n" + out + "\n")
+          PYCODE
