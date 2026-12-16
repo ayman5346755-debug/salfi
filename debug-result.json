@@ -1,1 +1,1 @@
-{"signin": 200, "msg": [200, "{\"from\":\"user\",\"read\":false,\"text\":\"debug\",\"ts\":1797423815913}"], "meta": [200, "{\"lastText\":\"debug\",\"lastTs\":1797423816064}"], "read": [200, "{\"messages\":{\"debug1\":{\"from\":\"user\",\"read\":false,\"text\":\"debug\",\"ts\":1797423815913}},\"meta\":{\"lastText\":\"debug\",\"lastTs\":1797423816064},\"typing\":{\"user\":false}}"]}
+{"signin": 200, "msg": [200, ""], "meta": [200, ""], "read": [200, "null"]}
