@@ -1279,20 +1279,45 @@ document.addEventListener("DOMContentLoaded",function(){
         if(msg){ toast(msg,bad); if(err)err.textContent=bad?msg:""; }
       }
       nconf.disabled=true; nconf.textContent="جارٍ الإرسال…";
-      var payload={title:t,body:b,id:String(Date.now())};
-      putFile("notify.json",utf8ToB64(JSON.stringify(payload)),"إشعار جديد: "+(t||"سلفي"))
-        .then(function(){
-          $("notifyConfirm").hidden=true;
-          $("notifyBody").value="";
-          finish("تم الإرسال ✓ يصل الإشعار خلال ثوانٍ",false);
-        })
-        .catch(function(e){
+      function legacySend(){
+        var payload={title:t,body:b,id:String(Date.now())};
+        return putFile("notify.json",utf8ToB64(JSON.stringify(payload)),"إشعار جديد: "+(t||"سلفي"));
+      }
+      function okDone(msg){
+        $("notifyConfirm").hidden=true;
+        $("notifyBody").value="";
+        finish(msg,false);
+      }
+      // الطريق الأساسي: /notify/requests في القاعدة، والورك فلو بيبعتها ويعلّمها sent
+      var annId="";
+      var p=(typeof window.__salfiAnnounce==="function")
+        ? window.__salfiAnnounce(t,b).then(function(id){ annId=id; })
+        : Promise.reject(new Error("no-announce"));
+      p.then(function(){
+        okDone("تم الإرسال ✓ — الإشعار بيوصل خلال دقيقة");
+        if(annId&&typeof window.__salfiAnnounceStatus==="function"){
+          var tries=0;
+          var timer=setInterval(function(){
+            tries++;
+            window.__salfiAnnounceStatus(annId).then(function(st){
+              if(st==="sent"){ clearInterval(timer); toast("اتأكد ✓ الإشعار اتبعت",false); }
+              else if(st==="empty"){ clearInterval(timer); toast("الإشعار ما اتبعتش — النص كان فاضي",true); }
+            }).catch(function(){});
+            if(tries>=8) clearInterval(timer);
+          },5000);
+        }
+      }).catch(function(){
+        // القاعدة مش متاحة؟ الطريقة القديمة (ملف على GitHub) كاحتياطي
+        legacySend().then(function(){
+          okDone("تم الإرسال ✓ (طريقة احتياطية) — ممكن يتأخر شوية");
+        }).catch(function(e){
           var m;
-          if(e&&e.name==="AbortError"){ m="ما وصلش رد من GitHub خلال المهلة — لو النت ضعيف جرّب تاني، وخد بالك إن الإرسال ممكن يكون نجح فعلًا فالأفضل تتأكد قبل ما تعيد"; }
+          if(e&&e.name==="AbortError"){ m="ما وصلش رد خلال المهلة — جرّب تاني"; }
           else if(e&&e.message){ m=e.message; }
           else { m="فشل الإرسال — تحقق من الاتصال بالإنترنت"; }
           finish(m,true);
         });
+      });
     });
     var si=$("searchInput");
     if(si)si.addEventListener("input",function(){q=this.value.trim();applyFilters();});
@@ -1396,6 +1421,24 @@ document.addEventListener("DOMContentLoaded",function(){
   function salfiRegisterPush(){
     try{ if(window.SalfiPanel&&window.SalfiPanel.registerOwnerPush) window.SalfiPanel.registerOwnerPush(); }catch(e){}
   }
+  // ===== إشعار جماعي: بنكتبه في /notify/requests والورك فلو بيبعته =====
+  window.__salfiAnnounce=async function(title,body){
+    await ensure();
+    var id="n"+Date.now()+Math.floor(Math.random()*1000);
+    await dbWrite("/notify/requests/"+id,{
+      title:(title||"").trim(),
+      body:(body||"").trim(),
+      ts:Date.now(),
+      status:"pending"
+    },"PUT");
+    return id;
+  };
+  window.__salfiAnnounceStatus=async function(id){
+    if(!id) return "";
+    await ensure();
+    var v=await dbGet("/notify/requests/"+id+"/status");
+    return (typeof v==="string")?v:"";
+  };
   async function dbGet(p){
     await ensure();
     var r=await fetch(dbUrl(p));
@@ -1413,7 +1456,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
   function chatArray(){
     var arr=[];
+    var mineUid=(typeof salfiUid==="function")?salfiUid():"";
     Object.keys(chats||{}).forEach(function(uid){
+      if(mineUid && uid===mineUid) return;   // عقدة المالك (بتشيل توكن الجهاز) مش محادثة
       var c=chats[uid]||{}, m=c.meta||{}, msgs=c.messages||{};
       var lastObj=null,lastTs=Number(m.lastTs||0);
       Object.keys(msgs).forEach(function(k){
@@ -1558,11 +1603,23 @@ document.addEventListener("DOMContentLoaded",function(){
   // إشعار اللوحة: لما توصل رسالة جديدة واللوحة مش مفتوحة، نبلّغ التطبيق يشغّل نغمة اللوحة
   // فتح محادثة محددة لما يتداس على إشعار
   window.__salfiPendingChat=null;
-  window.__salfiOpenChat=function(uid){ window.__salfiPendingChat=uid; tryOpenPendingChat(); };
+  window.__salfiOpenChat=function(uid){
+    if(!uid) return false;
+    window.__salfiPendingChat=uid;
+    tryOpenPendingChat();
+    return !window.__salfiPendingChat;   // true = المحادثة اتفتحت فعلًا
+  };
   function tryOpenPendingChat(){
     var uid=window.__salfiPendingChat; if(!uid) return;
-    var el=document.querySelector('#chatList [data-uid="'+uid+'"]');
-    if(el){ window.__salfiPendingChat=null; try{ el.click(); }catch(e){} }
+    // ١) نفعّل تبويب المحادثات لو احنا في تبويب تاني
+    try{
+      var nav=document.querySelector('.navitem[data-nav="chats"]');
+      if(nav && !nav.classList.contains("active")) nav.click();
+    }catch(e){}
+    // ٢) نفتح صف المحادثة لو موجود
+    var row=null;
+    try{ row=document.querySelector('#chatList [data-uid="'+String(uid).replace(/"/g,'')+'"]'); }catch(e){}
+    if(row){ window.__salfiPendingChat=null; try{ row.click(); }catch(e){} }
   }
 
   var __lastUnread={};
@@ -1775,13 +1832,34 @@ document.addEventListener("DOMContentLoaded",function(){
     }catch(e){ return ""; }
   }
   // تسجيل جهاز المالك: بيكتب توكن FCM في القاعدة بجلسة المالك
+  var pendingToken="", tokenBusy=false;
+  function writeOwnerToken(tok){
+    var uid=gateUid(); if(!uid) return Promise.reject(new Error("no-uid"));
+    return fetch("https://salfi-store-default-rtdb.firebaseio.com/chats/"+uid+"/meta.json?auth="+encodeURIComponent(gateTok),{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tok})
+    });
+  }
+  async function flushToken(){
+    if(!pendingToken||tokenBusy) return;
+    if(!gateTok){ try{ await restore(); }catch(e){} }
+    if(!gateTok) return;                 // مفيش جلسة لسه — هيتبعت أول ما يدخل
+    tokenBusy=true;
+    try{
+      var tok=pendingToken;
+      var r=await writeOwnerToken(tok);
+      if(!r.ok&&(r.status===401||r.status===403)){
+        var ok=await restore();
+        if(ok) r=await writeOwnerToken(tok);
+      }
+      if(r.ok) pendingToken="";
+      else console.warn("owner token write failed",r.status);
+    }catch(e){}
+    finally{ tokenBusy=false; }
+  }
   window.__salfiPushToken=function(token){
-    var uid=gateUid(); if(!gateTok||!uid) return;
-    // توكن فاضي؟ نسجّل تشخيص في مفتاح منفصل، وعمره ما يكتب في meta/token
-    var body = token ? {token:token} : {pushDiag:"EMPTY_"+Date.now()};
-    fetch("https://salfi-store-default-rtdb.firebaseio.com/chats/"+uid+"/meta.json?auth="+encodeURIComponent(gateTok),{
-      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
-    }).catch(function(){});
+    if(!token) return;                    // توكن فاضي مايلوّثش meta/token
+    pendingToken=token;
+    flushToken();
   };
   function gateRegisterPush(){
     try{ if(window.SalfiPanel&&window.SalfiPanel.registerOwnerPush) window.SalfiPanel.registerOwnerPush(); }catch(e){}
@@ -1808,6 +1886,7 @@ document.addEventListener("DOMContentLoaded",function(){
       if(j.id_token) gateTok=j.id_token;
       if(j.refresh_token) localStorage.setItem(LS_RT,j.refresh_token);
       gateRegisterPush();
+      flushToken();
       return true;
     }catch(e){ return false; }
   }
@@ -1833,6 +1912,7 @@ document.addEventListener("DOMContentLoaded",function(){
       localStorage.setItem(LS_RT,j.refreshToken);
       if($("gatePass"))$("gatePass").value="";
       gateRegisterPush();
+      flushToken();
       passGate();
     }catch(e){
       err("تعذّر الاتصال بالإنترنت");
