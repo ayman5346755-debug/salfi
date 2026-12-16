@@ -1,0 +1,90 @@
+name: Debug chat tokens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install --quiet google-auth requests
+      - name: Dump chat metadata (no token values)
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          DB_URL: https://salfi-store-default-rtdb.firebaseio.com
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, sys, time
+          import requests
+          from google.auth.transport.requests import Request
+          from google.oauth2 import service_account
+          import base64
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+
+          OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
+          WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
+          info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
+          db = os.environ["DB_URL"].rstrip("/")
+          now = int(time.time())
+          claims = {
+              "iss": info["client_email"],
+              "sub": info["client_email"],
+              "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+              "iat": now,
+              "exp": now + 3600,
+              "uid": OWNER_UID,
+          }
+          def b64(raw):
+              return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          header = {"alg": "RS256", "typ": "JWT"}
+          signing_input = b64(json.dumps(header).encode()) + "." + b64(json.dumps(claims).encode())
+          key = serialization.load_pem_private_key(info["private_key"].encode(), password=None)
+          sig = key.sign(signing_input.encode(), padding.PKCS1v15(), hashes.SHA256())
+          custom = signing_input + "." + b64(sig)
+          r = requests.post(
+              f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB_API_KEY}",
+              json={"token": custom, "returnSecureToken": True}, timeout=30,
+          )
+          if r.status_code != 200:
+              print("sign-in failed", r.status_code)
+              sys.exit(1)
+          tok = r.json()["idToken"]
+          q = {"auth": tok}
+          chats = requests.get(f"{db}/chats.json", params=q, timeout=30).json() or {}
+
+          lines = ["| chat uid (8) | has token | token len | unreadShop | pushShop | unreadUser | pushUser | lastTs |",
+                   "|---|---|---|---|---|---|---|---|"]
+          with_token = 0
+          for uid, node in sorted(chats.items()):
+              meta = (node or {}).get("meta") or {}
+              t = meta.get("token")
+              if t:
+                  with_token += 1
+              lines.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                  uid[:8], "yes" if t else "no", len(t) if isinstance(t, str) else 0,
+                  meta.get("unreadShop", 0), meta.get("pushShop", 0),
+                  meta.get("unreadUser", 0), meta.get("pushUser", 0),
+                  meta.get("lastTs", 0)))
+          summary = "\n".join([
+              "## Chat token report",
+              f"- chats total: {len(chats)}",
+              f"- chats with a stored device token: {with_token}",
+              f"- owner device token record: none by design (owner uses topic salfi_owner)",
+              f"- owner uid used by the workflow: {OWNER_UID}",
+              f"- server time (UTC): {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())}",
+              "",
+              *lines,
+          ])
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(summary + "\n")
+          PYCODE
