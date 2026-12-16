@@ -46,6 +46,7 @@ jobs:
           CHANNEL_PANEL = "salfi_panel_chat_v2"
           KEEP = 50
           OWNER_UID = "rGsBKMS62oSGQS6m9lJxwOg17Lo1"
+          OWNER_EMAIL = "218944138868@salfi.store"
           WEB_API_KEY = "AIzaSyAXvo_COjGL-n85mAsL0cdK3ZPRZ1-ke8w"
           RUN_SECONDS = 0        # فحص واحد لكل تشغيل (الـWorker بينادي كل دقيقة)
           POLL_EVERY = 10
@@ -74,6 +75,8 @@ jobs:
               "iat": now,
               "exp": now + 3600,
               "uid": OWNER_UID,
+              # القواعد بتتحقق من بريد المالك، فلازم الإيميل يبقى في التوكن
+              "email": OWNER_EMAIL,
           }
 
           def b64(raw_bytes):
