@@ -65,16 +65,16 @@ jobs:
           # قاعدة البيانات: توكن OAuth من مفتاح الخدمة بصلاحية firebase.database
           # (الطريقة المجرّبة في v3.1). القواعد فيها مسار المالك، وحساب الخدمة
           # عنده وصول كامل للقاعدة من غير ما نعتمد على claim الإيميل.
-          headers = {"Authorization": f"Bearer {sa.token}"}
+          db_auth = {"access_token": sa.token}
 
 
           def get(path):
-              r = requests.get(f"{db}{path}.json", headers=headers, timeout=30)
+              r = requests.get(f"{db}{path}.json", params=db_auth, timeout=30)
               r.raise_for_status()
               return r.json()
 
           def patch(path, body):
-              r = requests.patch(f"{db}{path}.json", headers=headers, json=body, timeout=30)
+              r = requests.patch(f"{db}{path}.json", params=db_auth, json=body, timeout=30)
               r.raise_for_status()
               return r.status_code in (200, 204)
 
@@ -123,7 +123,7 @@ jobs:
               done = sorted([(k, v.get("ts") or 0) for k, v in data.items()
                              if isinstance(v, dict) and v.get("status") != "pending"], key=lambda kv: kv[1])
               for rid, _ in done[: max(0, len(data) - KEEP)]:
-                  requests.delete(f"{db}/notify/requests/{rid}.json", headers=headers, timeout=30)
+                  requests.delete(f"{db}/notify/requests/{rid}.json", params=db_auth, timeout=30)
 
           # ٢) إشعارات المحادثة: المالك على topic، والعميل على توكنه المحفوظ
           chats = get("/chats") or {}
