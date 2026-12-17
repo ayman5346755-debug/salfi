@@ -108,7 +108,13 @@ jobs:
               sys.exit(1)
           _sj = r.json()
           tok = _sj["idToken"]
-          print("owner sign-in ok uid=", _sj.get("localId"), "toklen=", len(tok))
+          print("owner sign-in ok uid=", _sj.get("localId"), "toklen=", len(tok), "keys=", sorted(_sj.keys()))
+          try:
+              _pl = tok.split(".")[1]
+              _pl += "=" * (-len(_pl) % 4)
+              print("tok payload:", base64.urlsafe_b64decode(_pl).decode()[:400])
+          except Exception as _e:
+              print("tok decode failed", repr(_e)[:120])
           # الوصول للقاعدة بحساب الخدمة نفسه (صلاحية admin) بدل توكن مستخدم،
           # عشان قواعد الأمان بقت بتتحقق من بريد المالك والتوكن المخصص مش بيوصله.
           # القاعدة بتقبل توكن المستخدم في ?auth= والقواعد بقت بتسمح للمالك بالـuid،
