@@ -3,11 +3,11 @@
     ".read": false,
     ".write": false,
     "chats": {
-      ".read": "auth != null && auth.token.email === '218944138868@salfi.store'",
+      ".read": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store')",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
         "meta": {
-          ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store')",
+          ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
           ".validate": "!newData.hasChildren(['lastTs']) || newData.hasChildren(['lastText','lastTs'])",
           "lastText": {
             ".validate": "newData.isString() && newData.val().length <= 2000"
@@ -48,7 +48,7 @@
         },
         "messages": {
           "$mid": {
-            ".write": "auth != null && ((auth.uid === $uid && newData.child('from').val() === 'user') || (auth.token.email === '218944138868@salfi.store' && newData.child('from').val() === 'shop')) && (!data.exists() || data.child('text').val() === newData.child('text').val())",
+            ".write": "auth != null && ((auth.uid === $uid && newData.child('from').val() === 'user') || ((auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1') && newData.child('from').val() === 'shop')) && (!data.exists() || data.child('text').val() === newData.child('text').val())",
             ".validate": "newData.hasChildren(['from','text','ts'])",
             "from": {
               ".validate": "newData.isString()"
@@ -60,7 +60,7 @@
               ".validate": "newData.isNumber()"
             },
             "read": {
-              ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store')",
+              ".write": "auth != null && (auth.uid === $uid || auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
               ".validate": "newData.isBoolean()"
             },
             "productName": {
@@ -121,9 +121,9 @@
     },
     "notify": {
       "requests": {
-        ".read": "auth != null && (auth.token.email === '218944138868@salfi.store')",
+        ".read": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
         "$rid": {
-          ".write": "auth != null && (auth.token.email === '218944138868@salfi.store')",
+          ".write": "auth != null && (auth.token.email === '218944138868@salfi.store' || auth.uid === 'rGsBKMS62oSGQS6m9lJxwOg17Lo1')",
           ".validate": "newData.hasChildren(['title','body','ts'])",
           "title": {
             ".validate": "newData.isString() && newData.val().length <= 120"
