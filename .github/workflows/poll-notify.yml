@@ -354,14 +354,19 @@ jobs:
 
           deadline = time.time() + RUN_SECONDS
           total_failed = 0
+          hard_errors = 0
           while True:
               try:
                   total_failed += poll_once()
               except Exception as e:
+                  # فشل حقيقي (زي 401) — لازم يبان أحمر مش يعدّي في صمت
+                  hard_errors += 1
                   print("poll error:", repr(e)[:200])
               if time.time() >= deadline:
                   break
               time.sleep(POLL_EVERY)
 
-          sys.exit(1 if total_failed else 0)
+          if hard_errors:
+              print(f"فشل {hard_errors} دورة بسبب خطأ حقيقي — التشغيل بيفشل عشان المشكلة تبان")
+          sys.exit(1 if (total_failed or hard_errors) else 0)
           PYCODE
