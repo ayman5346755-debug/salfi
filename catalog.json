@@ -1,5 +1,5 @@
 {
- "version": 15,
+ "version": 16,
  "shop": {
   "name": "سلفي",
   "city": "القبة، ليبيا",
@@ -375,6 +375,21 @@
    "desc": "",
    "stock": true,
    "order": 19
+  },
+  {
+   "id": "pmxu3lbg2",
+   "category": "phones",
+   "name": "ايفون 18 برو ماكس ذاكرة 1 تيرا",
+   "brand": "ايفون",
+   "price": 18000,
+   "oldPrice": 18500,
+   "amount": "",
+   "image": "https://ayman5346755-debug.github.io/salfi/images/pmxu3lbg2.jpg",
+   "desc": "",
+   "stock": true,
+   "order": 20,
+   "notify_title": "الايفون الجديد وصل🔥",
+   "notify_body": "الايفون الجديد وصل🔥"
   }
  ]
 }
